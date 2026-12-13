@@ -63,7 +63,7 @@ function bulkEdit() {
   const list = [...selected].map(id => S.bottles.find(b => b.id === id)).filter(b => b && b.status === 'in');
   if (!list.length) return toast('Cochez d\'abord des lignes');
   attach = null; busy = true; draft = null;
-  const FIELDSB = [['name', 'Nom de la cuvée'], ['producer', 'Domaine / producteur'], ['vintage', 'Millésime', 'number'], ['color', 'Couleur'], ['appellation', 'Appellation'], ['region', 'Région'], ['grape', 'Cépage(s)'], ['country', 'Pays'], ['volume', 'Contenance'], ['alcohol', 'Alcool (% vol)'], ['barcode', 'Code-barres'], ['image', "URL de l'image"], ['notes', 'Notes', 'area'], ['price', 'Prix (€)'], ['priceMin', 'Prix mini relevé (€)'], ['priceMax', 'Prix maxi relevé (€)'], ['rating', 'Notes des utilisateurs / critiques'], ['pairings', 'Accords mets-vins'], ['tasting', 'Dégustation', 'area'], ['window', 'À boire'], ['temp', 'Service']];
+  const FIELDSB = [['name', 'Nom de la cuvée'], ['producer', 'Domaine / producteur'], ['vintage', 'Millésime', 'number'], ['color', 'Couleur'], ['appellation', 'Appellation'], ['region', 'Région'], ['grape', 'Cépage(s)'], ['country', 'Pays'], ['volume', 'Contenance'], ['alcohol', 'Alcool (% vol)'], ['barcode', 'Code-barres'], ['image', "URL de l'image"], ['notes', 'Notes', 'area'], ['price', 'Prix (€)'], ['priceMin', 'Prix mini relevé (€)'], ['priceMax', 'Prix maxi relevé (€)'], ['rating', 'Notes des utilisateurs / critiques'], ['pairings', 'Accords mets-vins'], ['tasting', 'Dégustation', 'area'], ['window', 'À boire'], ['temp', 'Service'], ['aeration', 'Aération']];
   const common = k => { const v = String(list[0][k] ?? ''); return list.every(b => String(b[k] ?? '') === v) ? v : null; };
   const input = ([k, label, type]) => {
     const c = common(k), ph = c === null ? 'Valeurs différentes : vide = inchangé' : '';
@@ -179,6 +179,7 @@ function editBottle(b, autoSearch) {
       ${field('pairings', 'Accords mets-vins')}
       <label>Dégustation<textarea name="tasting" rows="2">${v('tasting')}</textarea></label>
       <div class="two">${field('window', 'À boire')}${field('temp', 'Service')}</div>
+      <div class="two">${field('aeration', 'Aération / carafage')}</div>
       <input type="hidden" name="infoSources" value="${v('infoSources')}">
       ${researchHTML(b)}
       ${twins.length ? `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="applyTwins" style="width:auto"> Appliquer aussi aux ${twins.length} autre(s) bouteille(s) identique(s)</label>` : ''}
@@ -254,7 +255,7 @@ function wireResearch(FORM, autoSearch) {
       });
     } catch (err) { out.textContent = 'Recherche impossible : ' + err.message + ' (connexion internet requise).'; }
   };
-  const RLAB = { price: 'prix', priceMin: 'prix mini', priceMax: 'prix maxi', rating: 'notes', pairings: 'accords', tasting: 'dégustation', window: 'à boire', temp: 'service', alcohol: 'alcool', producer: 'domaine', appellation: 'appellation', region: 'région', grape: 'cépages', country: 'pays', color: 'couleur', volume: 'contenance' };
+  const RLAB = { price: 'prix', priceMin: 'prix mini', priceMax: 'prix maxi', rating: 'notes', pairings: 'accords', tasting: 'dégustation', window: 'à boire', temp: 'service', aeration: 'aération', alcohol: 'alcool', producer: 'domaine', appellation: 'appellation', region: 'région', grape: 'cépages', country: 'pays', color: 'couleur', volume: 'contenance' };
   const isEmpty = el => !String(el.value).trim() && !el.dataset.mixed;   // modification groupée : un champ aux valeurs différentes n'est ni « manquant » ni à écraser
   const touch = el => el.dispatchEvent(new Event('input', { bubbles: true }));
   const missing = () => Object.keys(RLAB).filter(k => FORM.elements[k] && isEmpty(FORM.elements[k]));
@@ -321,7 +322,7 @@ function wireResearch(FORM, autoSearch) {
 }
 const details = (b, skip = {}) => {
   const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString((window.LOCALE || 'fr-FR'), { day: 'numeric', month: 'long', year: 'numeric' }); };
-  const rows = [['Alcool', !skip.alcohol && b.alcohol && (/%/.test(b.alcohol) ? b.alcohol : b.alcohol + ' % vol')], ['Ajoutée le', b.addedAt && fmtDate(b.addedAt)], ['Fourchette de prix', !skip.range && (b.priceMin || b.priceMax) && (String(b.priceMin) === String(b.priceMax) || !b.priceMax || !b.priceMin ? (b.priceMin || b.priceMax) + ' €' : b.priceMin + ' – ' + b.priceMax + ' €')], ['Prix', !skip.price && b.price && (/[€$]/.test(b.price) ? b.price : b.price + ' €')], ['Notes', !skip.rating && b.rating], ['Accords', !skip.pairings && b.pairings], ['Dégustation', b.tasting], ['À boire', !skip.window && b.window], ['Service', !skip.temp && b.temp]].filter(r => r[1]);
+  const rows = [['Alcool', !skip.alcohol && b.alcohol && (/%/.test(b.alcohol) ? b.alcohol : b.alcohol + ' % vol')], ['Ajoutée le', b.addedAt && fmtDate(b.addedAt)], ['Fourchette de prix', !skip.range && (b.priceMin || b.priceMax) && (String(b.priceMin) === String(b.priceMax) || !b.priceMax || !b.priceMin ? (b.priceMin || b.priceMax) + ' €' : b.priceMin + ' – ' + b.priceMax + ' €')], ['Prix', !skip.price && b.price && (/[€$]/.test(b.price) ? b.price : b.price + ' €')], ['Notes', !skip.rating && b.rating], ['Accords', !skip.pairings && b.pairings], ['Dégustation', b.tasting], ['À boire', !skip.window && b.window], ['Service', !skip.temp && b.temp], ['Aération', b.aeration]].filter(r => r[1]);
   let src = []; try { src = JSON.parse(b.infoSources || '[]'); } catch {}
   if (!rows.length) return '';
   return `<dl class="details">${rows.map(r => `<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl>`

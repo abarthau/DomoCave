@@ -73,5 +73,16 @@ test('goûts des invités : sec uniquement écarte les moelleux ; inconnu = mêm
 
 test('le numéro de version vient de package.json', async () => {
   const v = (await S.call('GET', '/api/version')).json, pkg = require('../package.json');
-  assert.equal(v.version, pkg.version.replace(/\.0$/, ''));
+  assert.equal(v.version, pkg.version);
+});
+
+test('le champ « aération » est enregistré, modifiable et renvoyé', async () => {
+  const S2 = await require('./helpers').startServer();
+  try {
+    const r = await S2.call('POST', '/api/bottles', { name: 'Test aération', vintage: 2015, color: 'rouge', aeration: '1 h', unassigned: true });
+    assert.equal(r.json.aeration, '1 h');
+    const u = await S2.call('PUT', '/api/bottles/' + r.json.id, { aeration: '30 min' });
+    assert.equal(u.json.aeration, '30 min');
+    const st = (await S2.call('GET', '/api/state')).json; assert.equal(st.bottles.find(b => b.id === r.json.id).aeration, '30 min');
+  } finally { S2.stop(); }
 });

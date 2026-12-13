@@ -25,7 +25,7 @@ docker compose up -d
 Si l image n est pas encore publiée, construisez-la : `docker compose up -d --build`.
 Ouvrez http://adresse-de-la-machine:3000. Les données sont dans le volume `domocave-data`.
 
-Image multi-architecture (amd64, arm64 : PC, NAS, Raspberry Pi) : `ghcr.io/abarthau/domocave:latest`.
+Image multi-architecture (amd64, arm64 : PC, serveur, Raspberry Pi) : `ghcr.io/abarthau/domocave:latest`.
 
 ## 3. Portainer
 
@@ -33,16 +33,18 @@ Stacks > Add stack > Web editor : collez `docker/portainer-stack.yml`, puis Depl
 
 Sur Synology, pour garder les données dans un dossier visible : `/volume1/docker/domocave/data:/data`, avec des droits d'écriture pour l'utilisateur 1000 (l'image n'est pas exécutée en root).
 
-## 4. Variante « dossier monté » (NAS)
+## 4. Variante « dossier monté »
 
-`docker/docker-compose.nas.yml` utilise l'image officielle Node et monte le dossier de l'application. Les mises à jour se font par copie des fichiers (`scripts/deploy-nas.bat`, après avoir indiqué le dossier du NAS dans `scripts/nas-path.txt`).
+`docker/docker-compose.mounted.yml` utilise l'image officielle Node et monte le dossier de l'application. Les mises à jour se font par simple copie des fichiers (`server.js`, `package.json`, `public/`) dans le dossier monté, puis redémarrage du conteneur si `server.js` a changé.
 
 ## 5. Node.js seul
 
 ```
 node server.js
 ```
-Variables : `PORT` (3000), `HOST` (0.0.0.0), `DATA_DIR` (dossier de `data.json`), `CAVE_PASSWORD`.
+Variables : `PORT` (3000), `HOST` (0.0.0.0), `DATA_DIR` (dossier des données), `CAVE_PASSWORD`.
+
+Par défaut, les données sont dans le sous-dossier `data/` (créé au premier lancement). Une ancienne installation dont `data.json` est à côté de `server.js` continue de fonctionner sans changement ; pour passer au dossier `data/`, déplacez-y `data.json` et les autres fichiers de données (`auth.json`, `settings.json`, `sauvegardes/`…).
 
 ## HTTPS et caméra
 

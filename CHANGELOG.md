@@ -1,5 +1,36 @@
 # Changelog
 
-## 0.1.0
-- Première version publique de DomoCave (anciennement « Ma cave » puis « CaVino »).
-- Interface française et anglaise, installateur Windows, image Docker.
+All notable changes to DomoCave are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - first public release
+
+DomoCave was built for one private cellar, then shared for free. This is its first public version.
+
+### Cellar
+- Racks drawn on screen (stackable), bottles placed in slots, fill level, value, colours, vintages, grapes, maturity.
+- Dashboard with statistics, "drink now" list, glass bin for finished bottles, France map of origins.
+- "Optimise the layout" assistant, duplicate merge, data-quality checks (anomalies).
+
+### Adding and describing wines
+- Barcode scan (camera or phone photo), label reading, assisted entry with suggestions and an appellation catalogue.
+- Optional AI search (Gemini or Claude, with your own key) and paste-in answers from Gemini / Copilot.
+- Wine sheet with drinking window, maturity chart, serving temperature, **aeration / decanting time**, price history, stock and consumption.
+
+### Pairings and guests
+- Food and wine pairing from your own cellar, offline; shopping list with missing appellations and deals search.
+- Guest wine list reached by QR code: read-only, no prices by default, filters, "which wine for this dish?", comparison of two wines, "help me choose", wine selection, guest preferences, skins.
+- Printable A4 wine list.
+
+### Home automation
+- Cellar temperature and humidity from **Jeedom or Home Assistant**, with history, curves and import of past data.
+- Cellar light on / off, air conditioner or heater control (mode and setpoint), with safe limits.
+- Embeddable widget (Jeedom, Home Assistant).
+
+### Data, security, privacy
+- Everything stays on your machine: no online account, no statistics. Data in a readable JSON file under `data/`.
+- Password with login page, optional profile, session cookies, CSRF protection, security headers, brute-force limit, optional HTTPS enforcement.
+- Automatic local backups, encrypted copies to a Samba share, syslog output.
+
+### Install
+- Windows installer and portable ZIP (Node.js bundled), multi-architecture Docker image (amd64, arm64), Portainer stack, plain `node server.js`.
+- French and English interface; AGPL-3.0 license; zero npm dependencies; automated tests.

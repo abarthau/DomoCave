@@ -1,0 +1,36 @@
+# © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0.
+# Variante « dossier monté » pour un serveur Docker : aucune image DomoCave à construire. On utilise l'image officielle Node et on lui montre le dossier
+# de l'appli (server.js, public/, package.json), ce qui permet de mettre à jour par simple copie des fichiers.
+# Pour une installation classique, préférez docker-compose.yml (racine) ou docker/portainer-stack.yml. Voir docs/INSTALL.md.
+services:
+  cave:
+    image: node:22-alpine
+    container_name: cave-a-vin
+    working_dir: /app
+    # Au démarrage on installe « samba-client » (sauvegarde sur un partage Samba, Configuration > Données) ; si le serveur n'a pas Internet, ce n'est pas bloquant.
+    command: ["sh", "-c", "apk add --no-cache samba-client >/dev/null 2>&1; exec node server.js"]
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true           # le processus ne peut pas obtenir plus de droits qu'au départ
+    cap_drop: [NET_RAW, MKNOD, AUDIT_WRITE, SETFCAP, NET_BIND_SERVICE, SYS_CHROOT, KILL]   # retire des droits système inutiles à l'appli (les droits de fichiers restent : apk et /data fonctionnent)
+    pids_limit: 200
+    mem_limit: 512m
+    ports:
+      - "3000:3000"                      # à changer à gauche si le port 3000 est déjà pris sur le serveur (ex. "3010:3000")
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3000"
+      DATA_DIR: "/data"
+      TZ: "Europe/Paris"
+      AUTO_RESTART: "1"                  # redémarre tout seul quand server.js est remplacé par le script de déploiement
+      CAVE_PASSWORD: "${CAVE_PASSWORD:-}"      # recommandé : choisissez un mot de passe (variable d'environnement de la pile)
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"    # facultatif : recherche de fiche complète (clé gratuite Google AI Studio)
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"  # facultatif
+    volumes:
+      - /volume1/docker/cave-a-vin/app:/app:ro     # les fichiers de l'appli (server.js, public/, package.json)
+      - /volume1/docker/cave-a-vin/data:/data      # vos données (data.json) : à sauvegarder
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

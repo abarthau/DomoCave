@@ -21,6 +21,7 @@ const COLS = [
   { k: 'pairings', t: 'Accords', v: b => b.pairings || '' },
   { k: 'window', t: 'À boire', v: b => b.window || '' },
   { k: 'temp', t: 'Service', v: b => b.temp || '' },
+  { k: 'aeration', t: 'Aération', v: b => b.aeration || '' },
   { k: 'tasting', t: 'Dégustation', v: b => b.tasting || '' },
   { k: 'notes', t: 'Notes perso', v: b => b.notes || '' },
   { k: 'barcode', t: 'Code-barres', v: b => b.barcode || '' }

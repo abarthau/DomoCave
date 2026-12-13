@@ -1,7 +1,7 @@
 /* © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0. */
 /* ---------- Climat de la cave (Jeedom) : carte du tableau de bord + courbes ---------- */
 (function () {
-  let data = null, days = 7, fetched = 0, busy = false;
+  let data = null, ctl = null, days = 7, fetched = 0, busy = false, ctlBusy = false, ctlMsg = '';
   try { days = +localStorage.getItem('climDays') || 7; } catch {}
   const RANGES = [[1, '24 h'], [7, '7 jours'], [30, '30 jours'], [365, '1 an']];
   const fmtD = (t, long) => new Date(t).toLocaleString((window.LOCALE || 'fr-FR'), days <= 1 && !long ? { hour: '2-digit', minute: '2-digit' } : days <= 30 && !long ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: '2-digit', ...(long ? { hour: '2-digit', minute: '2-digit' } : {}) });
@@ -39,12 +39,25 @@
     return `<div class="clim ${s}"><span class="kl">${label}</span><strong>${num(v, d)}<small> ${unit}</small></strong><span class="ks">${msg}${st ? ` · min ${num(st.min, d)} · moy. ${num(st.avg, d)} · max ${num(st.max, d)}` : ''}</span></div>`;
   };
 
+  const MODES = { off: 'Arrêt', cool: 'Froid', heat: 'Chauffage', auto: 'Auto', heat_cool: 'Chaud / froid', dry: 'Déshumidifier', fan_only: 'Ventilation', on: 'Marche' };
+  const ctlHTML = () => {
+    if (!ctl || !(ctl.light.available || ctl.hvac.available)) return '';
+    const dis = ctlBusy ? ' disabled' : '', L = ctl.light, H = ctl.hvac, err = ctl.errors && ctl.errors.length ? ctl.errors.join(' · ') : '';
+    const light = L.available ? `<div class="ctlbox"><span class="kl">Éclairage</span><strong>${L.state === 'on' ? 'Allumé' : L.state === 'off' ? 'Éteint' : '—'}</strong>
+        <span class="ctlbtn"><button type="button" data-ctl-light="on"${dis}>Allumer</button>${L.canOff ? `<button type="button" data-ctl-light="off"${dis}>Éteindre</button>` : ''}</span>${L.autoMin ? `<span class="ks">s'éteint seul après ${L.autoMin} min</span>` : ''}</div>` : '';
+    const hvac = H.available ? `<div class="ctlbox"><span class="kl">Clim / chauffage</span><strong>${H.mode ? esc(MODES[H.mode] || H.mode) : '—'}${H.setpoint !== null && H.setpoint !== undefined ? `<small> · consigne ${num(H.setpoint)} °C</small>` : ''}</strong>
+        ${H.canSetpoint ? `<span class="ctlbtn"><button type="button" data-ctl-sp="-"${dis} aria-label="Baisser la consigne">−</button><button type="button" data-ctl-sp="+"${dis} aria-label="Monter la consigne">+</button></span>` : ''}
+        <span class="ctlbtn">${H.modes && H.modes.length ? H.modes.map(m => `<button type="button" data-ctl-mode="${esc(m)}" aria-pressed="${m === H.mode}"${dis}>${esc(MODES[m] || m)}</button>`).join('') : `${H.canOn ? `<button type="button" data-ctl-mode="on"${dis}>Marche</button>` : ''}${H.canOff ? `<button type="button" data-ctl-mode="off"${dis}>Arrêt</button>` : ''}`}</span>
+        ${H.current !== null && H.current !== undefined ? `<span class="ks">température mesurée par l'appareil : ${num(H.current)} °C</span>` : ''}</div>` : '';
+    return `<div class="climctl" role="group" aria-label="Commandes de la cave">${light}${hvac}</div>${ctlMsg || err ? `<p class="muted" role="status"><small><b class="warnt">${esc(ctlMsg || err)}</b></small></p>` : ''}`;
+  };
   window.climHTML = () => {
     const head = `<h3>Climat de la cave</h3>`;
     if (!data) return head + '<p class="muted">Chargement…</p>';
-    if (!data.configured) return head + `<p class="muted">Reliez Jeedom pour suivre la température et l'hygrométrie de la cave.</p><p><button type="button" data-clim-cfg>Configurer Jeedom…</button></p>`;
+    if (!data.configured) return head + `<p class="muted">Reliez Jeedom ou Home Assistant pour suivre la température et l'hygrométrie de la cave, et piloter la lumière et la clim.</p>${ctlHTML()}<p><button type="button" data-clim-cfg>Configurer la domotique…</button></p>`;
     const l = data.last, th = data.th, age = l ? Date.now() - l.t : 0, stale = l && age > Math.max(60, data.intervalMin * 3) * 60e3;
     return `<div class="climhead">${head}<div class="climranges" role="group" aria-label="Période">${RANGES.map(([d, t]) => `<button type="button" data-clim-days="${d}" aria-pressed="${d === days}">${t}</button>`).join('')}</div></div>
+      ${ctlHTML()}
       ${l ? `<div class="climtiles">${tile('Température', l.temp, '°C', th.tMin, th.tMax, data.stats.temp, 1)}${tile('Hygrométrie', l.hum, '%', th.hMin, th.hMax, data.stats.hum, 0)}</div>
         <p class="muted"><small>Dernière mesure : ${fmtD(l.t, true)}${stale ? ' — <b class="warnt">données anciennes</b>' : ''}${data.error ? ` — <b class="warnt">${esc(data.error)}</b>` : ''}</small></p>` : `<p class="muted">Aucune mesure enregistrée pour l'instant${data.error ? ' : ' + esc(data.error) : ''}. <button type="button" data-clim-cfg>Ouvrir la configuration</button></p>`}
       <div class="climcharts"><div><h4>Température (°C)</h4>${chart(data.series, 1, th.tMin, th.tMax, 'var(--wine)', '°C')}</div><div><h4>Hygrométrie (%)</h4>${chart(data.series, 2, th.hMin, th.hMax, 'var(--glass)', '%')}</div></div>`;
@@ -54,6 +67,7 @@
     if (busy || (!force && data && Date.now() - fetched < 30000)) { paint(); return; }
     busy = true;
     try { data = await api('/api/climate?days=' + days); fetched = Date.now(); } catch { data = data || { configured: false }; }
+    try { ctl = await api('/api/cave/control'); } catch { ctl = ctl || null; }
     busy = false; paint();
   };
 
@@ -82,7 +96,16 @@
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return; const box = e.target.closest && e.target.closest('.climbox'); if (!box || !data) return; e.preventDefault();
     const cur = box.dataset.pi === undefined ? (data.series.filter(p => p[+box.dataset.ci] !== null).length - 1) : +box.dataset.pi; pick(box, cur + (e.key === 'ArrowRight' ? 1 : -1));
   });
+  const ctlDo = async (url, body) => {
+    ctlBusy = true; ctlMsg = ''; paint();
+    try { ctl = await api(url, 'POST', body); } catch (e) { ctlMsg = e.message; }
+    ctlBusy = false; paint();
+  };
   document.addEventListener('click', e => {
+    const lb = e.target.closest('[data-ctl-light]'); if (lb) { ctlDo('/api/cave/light', { action: lb.dataset.ctlLight }); return; }
+    const mb = e.target.closest('[data-ctl-mode]'); if (mb) { ctlDo('/api/cave/hvac', { mode: mb.dataset.ctlMode }); return; }
+    const sb = e.target.closest('[data-ctl-sp]');
+    if (sb && ctl && ctl.hvac) { const H = ctl.hvac, st = H.step || .5, cur = H.setpoint !== null && H.setpoint !== undefined ? H.setpoint : (H.current !== null && H.current !== undefined ? H.current : 12), nv = Math.min(H.max, Math.max(H.min, Math.round((cur + (sb.dataset.ctlSp === '+' ? st : -st)) / st) * st)); ctlDo('/api/cave/hvac', { setpoint: nv }); return; }
     const d = e.target.closest('[data-clim-days]'); if (d) { days = +d.dataset.climDays; try { localStorage.setItem('climDays', days); } catch {} window.climRefresh(true); return; }
     if (e.target.closest('[data-clim-cfg]')) { const b = document.querySelector('#cfgBtn'); if (b) { sessionStorage.setItem('cfgTab', 'clim'); b.click(); } }
   });

@@ -28,7 +28,7 @@
         try { const r = await (await fetch('/api/lan')).json(); if (r.urls && r.urls.length) base = r.urls[0]; else hint = 'Aucune adresse réseau détectée : tapez l\'adresse du serveur (ex. http://192.168.1.20:3000).'; } catch {}
       }
     }
-    if (isLocal(new URL(base).hostname) && !hint) hint = 'Cette adresse ne fonctionnera pas depuis un téléphone : remplacez « localhost » par l\'adresse IP de cet ordinateur ou du NAS.';
+    if (isLocal(new URL(base).hostname) && !hint) hint = 'Cette adresse ne fonctionnera pas depuis un téléphone : remplacez « localhost » par l\'adresse IP de cet ordinateur ou du serveur Docker.';
     d.querySelector('#qrUrl').value = base + path;
     d.querySelector('#qrHint').textContent = hint || 'Si l\'appli est protégée par un mot de passe, le téléphone le demandera.';
     draw(); d.showModal();

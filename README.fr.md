@@ -1,0 +1,65 @@
+<p align="center"><img src="docs/screenshots/banner.png" alt="DomoCave" width="720"></p>
+
+<p align="center">
+  <b>Votre cave à vin, chez vous. Privée, auto-hébergée, sans cloud.</b><br>
+  <a href="README.md">English</a> · <a href="docs/INSTALL.md">Installation</a> · <a href="docs/LISEZMOI.txt">Manuel</a> · <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="Licence AGPL-3.0" src="https://img.shields.io/badge/licence-AGPL--3.0-8b1e3f"></a>
+  <a href="https://github.com/abarthau/domocave/releases"><img alt="Version" src="https://img.shields.io/github/v/release/abarthau/domocave?color=c9a04a"></a>
+  <a href="https://github.com/abarthau/domocave/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/abarthau/domocave/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Aucune dépendance" src="https://img.shields.io/badge/dépendances-0-2e7d5b">
+  <img alt="Langues" src="https://img.shields.io/badge/interface-fr%20%7C%20en-555">
+</p>
+
+**DomoCave** suit chaque bouteille de votre cave : où elle est, ce que c'est, quand la boire, et quoi ouvrir ce soir. Il tourne sur votre ordinateur, votre NAS ou votre serveur domestique. **Rien ne sort de chez vous** : pas de compte, pas d'abonnement, pas de suivi.
+
+Né du mélange de mes passions, le vin, la domotique et les bons repas en famille ou entre amis, il a d'abord été conçu pour ma propre cave, puis partagé gratuitement.
+
+![Tableau de bord](docs/screenshots/dashboard.png)
+
+## Ce qu'il fait
+
+- **Connaître sa cave** : dessinez vos casiers, placez les bouteilles, suivez le remplissage, la valeur, les couleurs, millésimes, cépages et la maturité.
+- **Ajouter vite** : scan du code-barres (caméra ou téléphone), lecture de l'étiquette, saisie assistée (suggestions issues de votre cave et d'un catalogue d'appellations). Une recherche IA facultative (Gemini ou Claude, avec *votre* clé) peut compléter une fiche.
+- **Savoir quand boire** : périodes de garde, courbe de maturité, température de service, **temps d'aération / carafage**, liste « à boire maintenant ».
+- **Accords mets-vins** : choisissez un plat, DomoCave classe les bouteilles de votre cave et explique pourquoi. Fonctionne hors ligne, sans IA. Une liste de course signale les appellations qui vous manquent.
+- **Carte des vins pour les invités** : un QR code ouvre la carte sur leur téléphone (lecture seule, sans prix) ; ils demandent « quel vin pour ce plat ? », comparent deux vins et en choisissent un. Une carte A4 imprimable est incluse.
+- **Domotique** : température et hygrométrie de la cave via **Jeedom ou Home Assistant**, historique et courbes, **lumière de la cave** et pilotage d'une **clim ou d'un chauffage** depuis le tableau de bord. Un widget s'intègre à vos propres tableaux de bord.
+- **Entretien** : fusion des doublons, contrôle de cohérence, benne à verre, sauvegardes automatiques, copies chiffrées vers un partage réseau (Samba).
+- Interface **française et anglaise**.
+
+|  | |
+|---|---|
+| ![Casiers et fiche d'un vin](docs/screenshots/casiers.png) | <img src="docs/screenshots/carte-invites.png" alt="Carte des vins sur un téléphone" width="260"> |
+
+*Les captures utilisent des données de démonstration fictives.*
+
+## Installation en quelques minutes
+
+| Vous avez… | Faites… |
+|---|---|
+| Un PC Windows | Téléchargez `DomoCave-Setup-x.y.z.exe` (ou le ZIP portable) dans les [Releases](https://github.com/abarthau/domocave/releases). |
+| Docker, Portainer, un Synology ou autre NAS | `docker compose up -d`, ou collez [`docker/portainer-stack.yml`](docker/portainer-stack.yml) dans Portainer. Image : `ghcr.io/abarthau/domocave` (amd64, arm64). |
+| Node.js 18+ | `node server.js`, puis http://localhost:3000 |
+
+Pas à pas : **[docs/INSTALL.md](docs/INSTALL.md)**. Ouvrez ensuite **Configuration > Profil et sécurité** pour définir un mot de passe si l'appli est accessible depuis votre réseau.
+
+## Vie privée
+
+DomoCave tourne uniquement chez vous, sans statistiques ni compte en ligne. Il ne contacte l'extérieur que pour les fonctions que vous déclenchez (recherche de code-barres, recherche IA avec votre clé). La carte des invités n'affiche jamais les prix, les emplacements ni vos notes. Détails dans l'Aide (« Vie privée et RGPD ») et dans [SECURITY.md](SECURITY.md).
+
+## Sous le capot
+
+Node.js pur, **aucune dépendance npm**, un `server.js` et une interface web statique. Vos données tiennent dans un fichier JSON lisible, facile à sauvegarder et à déplacer. Tests : `npm test`.
+
+## Contribuer, soutenir
+
+Les suggestions et corrections sont bienvenues : [CONTRIBUTING.md](CONTRIBUTING.md). Faille de sécurité : [SECURITY.md](SECURITY.md).
+
+DomoCave est gratuit, développé à mes heures perdues. Un don est le bienvenu, jamais obligatoire : **[paypal.me/ThankYouCaVino](https://paypal.me/ThankYouCaVino)**. Bonnes dégustations !
+
+## Licence
+
+[GNU AGPL-3.0](LICENSE) · © 2026 Aymeric Barthaux-Pavlin. Usage personnel ou familial : aucune obligation. Si vous modifiez le code et le proposez à d'autres utilisateurs, vous devez leur donner accès au code source sous la même licence. Voir aussi [NOTICE.txt](NOTICE.txt).

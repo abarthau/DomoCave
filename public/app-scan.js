@@ -128,12 +128,13 @@ function showForm(info, ex = [], extra = '') {
       <div class="two">${field('volume', 'Contenance')}${field('alcohol', 'Alcool (% vol)')}</div>
       ${field('image', "URL de l'image")}
       <label>Notes<textarea name="notes" rows="2">${v('notes')}</textarea></label>
-      <details id="moreF" ${info.price || info.rating || info.pairings || info.tasting || info.window || info.temp ? 'open' : ''}><summary>Prix, notes, accords, garde…</summary>
+      <details id="moreF" ${info.price || info.rating || info.pairings || info.tasting || info.window || info.temp || info.aeration ? 'open' : ''}><summary>Prix, notes, accords, garde…</summary>
         <div class="two">${field('price', 'Prix (€)')}${field('rating', 'Notes des utilisateurs / critiques')}</div>
       <div class="two">${field('priceMin', 'Prix mini relevé (€)')}${field('priceMax', 'Prix maxi relevé (€)')}</div>
         ${field('pairings', 'Accords mets-vins')}
         <label>Dégustation<textarea name="tasting" rows="2">${v('tasting')}</textarea></label>
-        <div class="two">${field('window', 'À boire')}${field('temp', 'Service')}</div></details>
+        <div class="two">${field('window', 'À boire')}${field('temp', 'Service')}</div>
+        <div class="two">${field('aeration', 'Aération / carafage')}</div></details>
       <input type="hidden" name="infoSources" value="${v('infoSources')}">
       ${field('barcode', 'Code-barres (facultatif)')}
       ${researchHTML(info)}

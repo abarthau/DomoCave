@@ -374,7 +374,7 @@ function sheetCharts(w, d) {
   if (sh.gMat !== 0) out.push(gMaturity(w, d)); if (sh.gTemp !== 0) out.push(gTemp(d)); if (sh.gMap !== 0) out.push(gMap(d)); if (sh.gScore !== 0) out.push(gScore(d)); if (sh.gPair !== 0) out.push(gPair(d));
   return out.join('');
 }
-const TITLES = [['score', 'Note'], ['appellation', 'Appellation'], ['region', 'Région'], ['country', 'Pays'], ['grape', 'Cépages'], ['volume', 'Contenance'], ['alcohol', 'Alcool'], ['window', 'À boire'], ['temp', 'Service'], ['price', 'Prix']];
+const TITLES = [['score', 'Note'], ['appellation', 'Appellation'], ['region', 'Région'], ['country', 'Pays'], ['grape', 'Cépages'], ['volume', 'Contenance'], ['alcohol', 'Alcool'], ['window', 'À boire'], ['temp', 'Service'], ['aeration', 'Aération'], ['price', 'Prix']];
 function openSheet(w) {
   const d = w.d || w, sheet = $('#sheet');
   const rows = TITLES.filter(([k]) => d[k]).map(([k, t]) => `<dt>${t}</dt><dd>${esc(k === 'alcohol' && !/%/.test(d[k]) ? d[k] + ' % vol' : d[k])}</dd>`).join('');

@@ -1,8 +1,8 @@
 /* © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0. */
 /* ---------- Actualiser les informations : recherche web sur toute la cave, puis validation des propositions ---------- */
 (function () {
-  const LAB = { price: 'Prix', priceMin: 'Prix mini', priceMax: 'Prix maxi', rating: 'Notes', pairings: 'Accords', tasting: 'Dégustation', window: 'À boire', temp: 'Service', alcohol: 'Alcool', producer: 'Domaine', appellation: 'Appellation', region: 'Région', grape: 'Cépages', country: 'Pays', color: 'Couleur', volume: 'Contenance', barcode: 'Code-barres (Open Food Facts : à vérifier)' };
-  const DEFAULT = ['price', 'rating', 'pairings', 'tasting', 'window', 'temp', 'alcohol', 'appellation', 'region', 'grape', 'country', 'producer'];
+  const LAB = { price: 'Prix', priceMin: 'Prix mini', priceMax: 'Prix maxi', rating: 'Notes', pairings: 'Accords', tasting: 'Dégustation', window: 'À boire', temp: 'Service', aeration: 'Aération', alcohol: 'Alcool', producer: 'Domaine', appellation: 'Appellation', region: 'Région', grape: 'Cépages', country: 'Pays', color: 'Couleur', volume: 'Contenance', barcode: 'Code-barres (Open Food Facts : à vérifier)' };
+  const DEFAULT = ['price', 'rating', 'pairings', 'tasting', 'window', 'temp', 'aeration', 'alcohol', 'appellation', 'region', 'grape', 'country', 'producer'];
   const dlg = $('#bulkDialog'), box = $('#bulkBody');
   let stop = false, running = false, results = [];
 

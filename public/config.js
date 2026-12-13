@@ -23,8 +23,13 @@
     async clim() {
       try {
         const j = await api('/api/jeedom');
+        $('#domoProv').value = j.provider || 'jeedom'; domoShow();
         $('#jeeUrl').value = j.url || ''; $('#jeeKey').value = ''; $('#jeeKeyState').textContent = j.hasKey ? 'Clé enregistrée (laisser vide pour la conserver)' : '';
-        $('#jeeTemp').value = j.tempId || ''; $('#jeeHum').value = j.humId || ''; $('#jeeTmin').value = j.tMin; $('#jeeTmax').value = j.tMax; $('#jeeHmin').value = j.hMin; $('#jeeHmax').value = j.hMax;
+        $('#haUrl').value = j.haUrl || ''; $('#haToken').value = ''; $('#haTokenState').textContent = j.hasToken ? 'Jeton enregistré (laisser vide pour le conserver)' : '';
+        $('#jeeTemp').value = j.tempId || ''; $('#jeeHum').value = j.humId || ''; $('#haTemp').value = j.tempEnt || ''; $('#haHum').value = j.humEnt || '';
+        $('#jeeTmin').value = j.tMin; $('#jeeTmax').value = j.tMax; $('#jeeHmin').value = j.hMin; $('#jeeHmax').value = j.hMax;
+        $('#jeeLOn').value = j.lightOnId || ''; $('#jeeLOff').value = j.lightOffId || ''; $('#jeeLSt').value = j.lightStateId || ''; $('#haLight').value = j.lightEnt || ''; $('#lightAuto').value = j.lightAutoMin || 0;
+        $('#jeeHOn').value = j.hvacOnId || ''; $('#jeeHOff').value = j.hvacOffId || ''; $('#jeeHSet').value = j.hvacSetId || ''; $('#jeeHSt').value = j.hvacStateId || ''; $('#haClim').value = j.hvacEnt || ''; $('#hvacMin').value = j.hvacMin; $('#hvacMax').value = j.hvacMax;
         $('#jeeOn').checked = !!j.enabled; $('#jeeEvery').value = j.intervalMin; $('#jeeTz').value = j.tz;
         $('#jeeMsg').textContent = j.points ? `${j.points} mesure(s) enregistrée(s).` + (j.error ? ' Dernière erreur : ' + j.error : '') : (j.error ? 'Dernière erreur : ' + j.error : '');
       } catch (e) { $('#jeeMsg').textContent = e.message; }
@@ -187,10 +192,13 @@
     location.reload();
   };
   // Climat (Jeedom)
-  const jeeBody = () => ({ url: $('#jeeUrl').value, apikey: $('#jeeKey').value, tempId: $('#jeeTemp').value, humId: $('#jeeHum').value, tMin: $('#jeeTmin').value, tMax: $('#jeeTmax').value, hMin: $('#jeeHmin').value, hMax: $('#jeeHmax').value, enabled: $('#jeeOn').checked, intervalMin: $('#jeeEvery').value, tz: $('#jeeTz').value });
+  const domoShow = () => { const v = $('#domoProv').value; document.querySelectorAll('#cfgDialog [data-prov]').forEach(e => { e.hidden = e.dataset.prov !== v; }); };
+  $('#domoProv').onchange = domoShow;
+  const jeeBody = () => ({ provider: $('#domoProv').value, url: $('#jeeUrl').value, apikey: $('#jeeKey').value, haUrl: $('#haUrl').value, haToken: $('#haToken').value, tempId: $('#jeeTemp').value, humId: $('#jeeHum').value, tempEnt: $('#haTemp').value, humEnt: $('#haHum').value, tMin: $('#jeeTmin').value, tMax: $('#jeeTmax').value, hMin: $('#jeeHmin').value, hMax: $('#jeeHmax').value, enabled: $('#jeeOn').checked, intervalMin: $('#jeeEvery').value, tz: $('#jeeTz').value,
+    lightOnId: $('#jeeLOn').value, lightOffId: $('#jeeLOff').value, lightStateId: $('#jeeLSt').value, lightEnt: $('#haLight').value, lightAutoMin: $('#lightAuto').value, hvacOnId: $('#jeeHOn').value, hvacOffId: $('#jeeHOff').value, hvacSetId: $('#jeeHSet').value, hvacStateId: $('#jeeHSt').value, hvacEnt: $('#haClim').value, hvacMin: $('#hvacMin').value, hvacMax: $('#hvacMax').value });
   const jmsg = (t, bad) => { const m = $('#jeeMsg'); m.textContent = t; m.style.color = bad ? 'var(--bad,#b3261e)' : ''; };
   const jcall = async (label, fn) => { jmsg(label + '…'); try { await fn(); } catch (e) { jmsg(e.message, true); } };
-  $('#jeeSave').onclick = () => jcall('Enregistrement', async () => { await api('/api/jeedom', 'POST', jeeBody()); jmsg('Enregistré.'); loaders.clim(); window.climRefresh && window.climRefresh(true); });
+  $('#jeeSave').onclick = () => jcall('Enregistrement', async () => { await api('/api/jeedom', 'POST', jeeBody()); jmsg('Enregistré.'); loaders.clim(); window.climRefresh && window.climRefresh(true, true); });
   $('#jeeTest').onclick = () => jcall('Test', async () => { await api('/api/jeedom', 'POST', jeeBody()); const r = await api('/api/jeedom/test', 'POST', {}); jmsg(r.errors.length ? r.errors.join(' · ') : `Connexion réussie : ${r.temp ?? '—'} °C, ${r.hum ?? '—'} %`, !!r.errors.length); });
   $('#jeeNow').onclick = () => jcall('Relevé', async () => { await api('/api/jeedom', 'POST', jeeBody()); const r = await api('/api/jeedom/refresh', 'POST', {}); jmsg(`Mesure enregistrée : ${r.temp ?? '—'} °C, ${r.hum ?? '—'} %`); window.climRefresh && window.climRefresh(true); });
   $('#jeeImp').onclick = () => jcall("Import de l'historique (peut durer un moment)", async () => { await api('/api/jeedom', 'POST', jeeBody()); const r = await api('/api/jeedom/import', 'POST', { days: +$('#jeeDays').value || 30 }); jmsg(`${r.added} point(s) horaire(s) ajouté(s).`); window.climRefresh && window.climRefresh(true); });

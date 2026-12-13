@@ -147,7 +147,7 @@
   setPill = (form, v) => (form._pill ? form._pill(v) : false);
 
   /* ----- avertissement à l'enregistrement ----- */
-  const FIELDS = ['name', 'producer', 'vintage', 'color', 'appellation', 'region', 'grape', 'country', 'volume', 'alcohol', 'barcode', 'image', 'price', 'priceMin', 'priceMax', 'rating', 'window', 'temp'];
+  const FIELDS = ['name', 'producer', 'vintage', 'color', 'appellation', 'region', 'grape', 'country', 'volume', 'alcohol', 'barcode', 'image', 'price', 'priceMin', 'priceMax', 'rating', 'window', 'temp', 'aeration'];
   const readForm = form => Object.fromEntries(FIELDS.map(k => [k, (form.querySelector(`[name=${k}]`) || {}).value || '']).concat([['status', 'in']]));
   const idKey = d => [N(d.name), N(d.producer), String(d.vintage || '').trim()].join('|');
   function issues(form, isAdd, first) {

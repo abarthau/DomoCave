@@ -1,48 +1,71 @@
-# DomoCave
+<p align="center"><img src="docs/screenshots/banner.png" alt="DomoCave" width="720"></p>
 
-Gestionnaire de cave à vin **local** : bouteilles, casiers, scan de code-barres (webcam ou téléphone), carte des vins pour vos invités, accords mets-vins, liste de course, widget Jeedom / Home Assistant. Aucun compte en ligne, aucune statistique : tout reste chez vous.
+<p align="center">
+  <b>Your wine cellar, at home. Private, self-hosted, no cloud.</b><br>
+  <a href="README.fr.md">Français</a> · <a href="docs/INSTALL.md">Install</a> · <a href="docs/LISEZMOI.txt">Manual (FR)</a> · <a href="CHANGELOG.md">Changelog</a>
+</p>
 
-*A local wine-cellar manager: bottles, racks, barcode scanning, a guest wine list, food pairings, a Jeedom / Home Assistant widget. No online account, no tracking. Interface in French and English.*
+<p align="center">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-8b1e3f"></a>
+  <a href="https://github.com/abarthau/domocave/releases"><img alt="Release" src="https://img.shields.io/github/v/release/abarthau/domocave?color=c9a04a"></a>
+  <a href="https://github.com/abarthau/domocave/actions/workflows/ci.yml"><img alt="Tests" src="https://github.com/abarthau/domocave/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-0-2e7d5b">
+  <img alt="Languages" src="https://img.shields.io/badge/UI-fr%20%7C%20en-555">
+</p>
 
-## Installer
+**DomoCave** keeps track of every bottle in your cellar: where it is, what it is, when to drink it, and what to open tonight. It runs on your own computer, NAS or home server. **Nothing leaves your home**: no account, no subscription, no tracking.
 
-| Vous avez… | Faites… |
+Born from a passion for wine, home automation and good meals with family and friends, it was first built for one private cellar, then shared for free.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+## What it does
+
+- **Know your cellar**: draw your racks, place bottles, see the fill level, value, colours, vintages, grapes and maturity at a glance.
+- **Add bottles fast**: scan the barcode with the camera or a phone, read the label, or type a few letters (suggestions come from your own cellar and a built-in appellation catalogue). An optional AI search (Gemini or Claude, with *your* key) can complete a wine sheet.
+- **Know when to drink**: drinking windows, maturity chart, serving temperature, **aeration / decanting time**, and a "drink now" list.
+- **Pairings**: pick a dish and get the best bottles from your cellar, with the reasons. Works offline, no AI needed. A shopping list shows which classic appellations you are missing.
+- **Guest wine list**: share a QR code; guests browse the wines on their phone (read-only, no prices), ask "which wine for this dish?", compare two wines and pick one. A printable A4 wine list is included.
+- **Home automation**: read cellar temperature and humidity from **Jeedom or Home Assistant**, keep the history and curves, switch the **cellar light** on and control an **air conditioner or heater** from the dashboard. A widget can be embedded in your own dashboards.
+- **Housekeeping**: duplicate merge, data-quality checks, glass bin, automatic backups, encrypted copies to a network share (Samba).
+- **French and English** interface.
+
+|  | |
 |---|---|
-| Un PC Windows | Téléchargez `DomoCave-Setup-x.y.z.exe` dans les [Releases](../../releases), ou la version portable (ZIP). |
-| Docker, Portainer, un NAS | `docker compose up -d`, ou collez `docker/portainer-stack.yml` dans Portainer. |
-| Node.js (≥ 18) | `node server.js`, puis http://localhost:3000 |
+| ![Racks and wine sheet](docs/screenshots/casiers.png) | <img src="docs/screenshots/carte-invites.png" alt="Guest wine list on a phone" width="260"> |
 
-Le détail pas à pas est dans [docs/INSTALL.md](docs/INSTALL.md). Le guide complet de l'application est dans [docs/LISEZMOI.txt](docs/LISEZMOI.txt) et dans l'Aide intégrée.
+*The screenshots use fictional demo data.*
 
-## Fonctions
+## Install in minutes
 
-Tableau de bord, vue casiers, fiches détaillées, benne à verre, carte invité (QR code), carte papier A4, accords mets-vins, détection d'anomalies et de doublons, sauvegardes (dont partage Samba chiffré), climat de la cave via Jeedom, interface française et anglaise.
+| You have… | Do… |
+|---|---|
+| A Windows PC | Download `DomoCave-Setup-x.y.z.exe` (or the portable ZIP) from the [Releases](https://github.com/abarthau/domocave/releases). |
+| Docker, Portainer, a Synology or other NAS | `docker compose up -d`, or paste [`docker/portainer-stack.yml`](docker/portainer-stack.yml) in Portainer. Image: `ghcr.io/abarthau/domocave` (amd64, arm64). |
+| Node.js 18+ | `node server.js`, then open http://localhost:3000 |
 
-## Organisation du dépôt
+Step by step: **[docs/INSTALL.md](docs/INSTALL.md)**. Then open **Configuration > Profile and security** and set a password if the app is reachable from your network.
+
+## Privacy by design
+
+DomoCave runs only at your place. It sends no statistics and has no online account. It contacts the outside only for features you trigger yourself (barcode database lookup, optional AI search with your own key). The wine list for guests never shows prices, positions or your notes. Details in the in-app help ("Privacy / GDPR") and in [SECURITY.md](SECURITY.md).
+
+## Under the hood
+
+Plain Node.js, **zero npm dependencies**, one `server.js` and a static web UI. Your data is a JSON file you can read, back up and move. Tests: `npm test`.
 
 ```
-server.js        serveur (Node.js, sans dépendance)
-public/          interface web (HTML, CSS, JavaScript) ; public/lang/ : traductions
-tests/           tests automatiques (npm test)
-docs/            guide d'installation et manuel
-docker/          pile Portainer, variante NAS
-installer/       installateur Windows (Inno Setup) et version portable
-scripts/         outils locaux (non publiés)
-.github/         intégration continue et publication des versions
+server.js     server            public/    web interface (public/lang: translations)
+docs/         install & manual  docker/    Portainer stack, mounted-folder variant
+installer/    Windows installer tests/     automated tests
 ```
 
-## Vie privée
+## Contributing and support
 
-DomoCave tourne chez vous. Il ne contacte l'extérieur que pour les fonctions que vous déclenchez (recherche de code-barres, recherche par IA avec votre propre clé…). Voir la rubrique « Vie privée et RGPD » de l'Aide.
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
 
-## Contribuer, signaler un problème
+DomoCave is free and developed in my spare time. If it is useful to you, a donation is always welcome, never required: **[paypal.me/ThankYouCaVino](https://paypal.me/ThankYouCaVino)**. Happy tasting!
 
-Voir [CONTRIBUTING.md](CONTRIBUTING.md) et [SECURITY.md](SECURITY.md).
+## License
 
-## Soutenir le projet
-
-DomoCave est gratuit, développé à mes heures perdues. Un don est le bienvenu, jamais obligatoire : https://paypal.me/ThankYouCaVino
-
-## Licence
-
-[GNU AGPL-3.0](LICENSE) · © 2026 Aymeric Barthaux-Pavlin. Voir aussi [NOTICE.txt](NOTICE.txt).
+[GNU AGPL-3.0](LICENSE) · © 2026 Aymeric Barthaux-Pavlin. Personal and family use: no obligation. If you modify the code and offer it to other users, you must provide them the source under the same license. See also [NOTICE.txt](NOTICE.txt).

@@ -127,7 +127,7 @@
   <div class="cfgGrp" role="presentation">Cave et données</div>
   <button type="button" role="tab" data-tab="data" data-k="sauvegarde export import restaurer actualiser recherche web catalogue codes-barres région appellation anomalies doublons" aria-selected="false">Données</button>
   <button type="button" role="tab" data-tab="bin" data-k="corbeille supprimées récupérer" aria-selected="false">Benne à verre</button>
-  <button type="button" role="tab" data-tab="clim" data-k="jeedom température hygrométrie capteur" aria-selected="false">Climat</button>
+  <button type="button" role="tab" data-tab="clim" data-k="jeedom home assistant température hygrométrie capteur lumière éclairage clim climatisation chauffage domotique" aria-selected="false">Domotique</button>
   <div class="cfgGrp" role="presentation">Partage</div>
   <button type="button" role="tab" data-tab="menu" data-k="invités carte téléphone statistiques sélection goûts accueil titre skin" aria-selected="false">Carte Invité</button>
   <button type="button" role="tab" data-tab="wid" data-k="jeedom home assistant hass iframe domotique capteurs" aria-selected="false">Widget</button>
@@ -158,21 +158,21 @@
   <p><a class="btnlike" id="bkDown" href="/api/backup" download>Télécharger une sauvegarde</a></p>
   <div class="bkBox" id="anoCfgBox"><h4>Recherche d'anomalies</h4><p class="muted">Contrôle local (sans IA ni internet) de toutes les fiches en cave : valeurs impossibles, incohérences, prix hors fourchette, doublons… Les corrections se valident une par une ou en lot.</p><p><button type="button" class="btnlike" id="anoCfgOpen">Ouvrir le traitement des anomalies</button></p></div>
   <div class="bkBox" id="smbBox">
-    <h4>Sauvegarde sur un partage Samba (NAS)</h4>
-    <p class="muted">Envoie une copie des données (bouteilles, casiers, carte) dans un dossier partagé de votre NAS ou de votre PC. Le serveur de l'appli se connecte lui-même au partage : le NAS doit être joignable depuis lui.</p>
+    <h4>Sauvegarde sur un partage Samba</h4>
+    <p class="muted">Envoie une copie des données (bouteilles, casiers, carte) dans un dossier partagé de votre serveur de fichiers ou de votre PC. Le serveur de l'appli se connecte lui-même au partage : le serveur de fichiers doit être joignable depuis lui.</p>
     <p id="smbClient" class="muted" role="status"></p>
     <div class="smbGrid">
-      <label>Adresse du NAS<input type="text" id="smbHost" placeholder="192.168.1.180" autocomplete="off" spellcheck="false"></label>
+      <label>Adresse du serveur de fichiers<input type="text" id="smbHost" placeholder="192.168.1.180" autocomplete="off" spellcheck="false"></label>
       <label>Port<input type="number" id="smbPort" value="445" min="1" max="65535"></label>
       <label>Nom du partage<input type="text" id="smbShare" placeholder="backup" autocomplete="off" spellcheck="false"></label>
-      <label>Sous-dossier (facultatif)<input type="text" id="smbDir" placeholder="cave-a-vin" autocomplete="off" spellcheck="false"></label>
+      <label>Sous-dossier (facultatif)<input type="text" id="smbDir" placeholder="domocave" autocomplete="off" spellcheck="false"></label>
       <label>Utilisateur<input type="text" id="smbUser" autocomplete="off" spellcheck="false"></label>
       <label>Mot de passe<input type="password" id="smbPass" autocomplete="new-password"></label>
       <label>Domaine (facultatif)<input type="text" id="smbDomain" placeholder="WORKGROUP" autocomplete="off" spellcheck="false"></label>
-      <label>Version SMB<select id="smbProto"><option value="">Automatique</option><option value="SMB3">SMB 3</option><option value="SMB2">SMB 2</option><option value="NT1">SMB 1 (ancien NAS)</option></select></label>
+      <label>Version SMB<select id="smbProto"><option value="">Automatique</option><option value="SMB3">SMB 3</option><option value="SMB2">SMB 2</option><option value="NT1">SMB 1 (ancien serveur)</option></select></label>
       <label>Copies à conserver sur le partage<input type="number" id="smbKeep" min="0" max="365" value="30"></label>
     </div>
-    <p><label>Phrase de chiffrement des copies (facultatif)<br><input type="password" id="smbEnc" autocomplete="new-password" placeholder="8 caractères minimum"></label> <button type="button" id="smbEncClear" hidden>Ne plus chiffrer</button><br><small class="muted">Les copies envoyées sur le NAS sont alors chiffrées (AES-256). <b>Sans cette phrase, elles sont irrécupérables</b> : notez-la ailleurs. Elle sert à la restauration (Configuration &gt; Données &gt; Restaurer).</small></p>
+    <p><label>Phrase de chiffrement des copies (facultatif)<br><input type="password" id="smbEnc" autocomplete="new-password" placeholder="8 caractères minimum"></label> <button type="button" id="smbEncClear" hidden>Ne plus chiffrer</button><br><small class="muted">Les copies envoyées sur le serveur de fichiers sont alors chiffrées (AES-256). <b>Sans cette phrase, elles sont irrécupérables</b> : notez-la ailleurs. Elle sert à la restauration (Configuration &gt; Données &gt; Restaurer).</small></p>
     <p class="muted"><small>Utilisateur vide = accès invité. « 0 » copie conservée = ne jamais supprimer. Seules les copies « domocave-….json » (ou « cavino-….json » / « ma-cave-….json » pour les anciennes) les plus anciennes sont supprimées.</small></p>
     <p><label><input type="checkbox" id="smbAuto"> Envoyer automatiquement une copie chaque jour</label></p>
     <p><button type="button" class="primary" id="smbSave">Enregistrer</button> <button type="button" id="smbTest">Tester la connexion</button> <button type="button" id="smbNow">Envoyer une sauvegarde maintenant</button> <button type="button" id="smbInstall" hidden>Installer le client Samba</button></p>
@@ -229,15 +229,36 @@
   <p class="muted"><small>Les clés sont conservées sur le serveur (fichier ai.json, jamais dans les sauvegardes ni le journal). Elles remplacent celles des variables d'environnement.</small></p>
 </section>
 <section data-panel="clim" hidden>
-  <p class="muted">Lit la température et l'hygrométrie de la cave dans Jeedom, les enregistre régulièrement et les affiche sur le tableau de bord. Dans Jeedom : <i>Réglages → Système → Configuration → API</i> (clé API), et l'identifiant de chaque commande est visible dans <i>Outils → Équipements</i> (colonne de la commande, ou icône ⚙ de la commande).</p>
-  <p><label>Adresse de Jeedom<br><input type="text" id="jeeUrl" placeholder="http://192.168.1.10" autocomplete="off"></label></p>
-  <p><label>Clé API<br><input type="password" id="jeeKey" autocomplete="new-password" placeholder="Clé API Jeedom"></label> <small class="muted" id="jeeKeyState"></small></p>
-  <p class="jeerow"><label>ID commande température<br><input type="text" inputmode="numeric" id="jeeTemp" placeholder="ex. 1234"></label> <label>ID commande hygrométrie<br><input type="text" inputmode="numeric" id="jeeHum" placeholder="ex. 1235"></label></p>
-  <p class="jeerow"><label>Température idéale (°C)<br><input type="number" id="jeeTmin" step="0.5" class="w5"> à <input type="number" id="jeeTmax" step="0.5" class="w5"></label> <label>Hygrométrie idéale (%)<br><input type="number" id="jeeHmin" class="w5"> à <input type="number" id="jeeHmax" class="w5"></label></p>
-  <p class="jeerow"><label><input type="checkbox" id="jeeOn"> Relever automatiquement toutes les</label> <input type="number" id="jeeEvery" aria-label="Intervalle de relevé en minutes" min="1" max="1440" class="w5"> minutes · <label>fuseau de Jeedom <input type="text" id="jeeTz" class="w11"></label></p>
+  <p class="muted">Relie DomoCave à votre domotique : il lit la température et l'hygrométrie de la cave, les enregistre régulièrement et les affiche sur le tableau de bord. Il peut aussi allumer la lumière de la cave et piloter une climatisation ou un chauffage. Les commandes sont réservées à la personne connectée : les invités n'y ont pas accès.</p>
+  <p><label>Système domotique<br><select id="domoProv"><option value="jeedom">Jeedom</option><option value="ha">Home Assistant</option></select></label></p>
+  <div data-prov="jeedom">
+    <p class="muted"><small>Dans Jeedom : <i>Réglages → Système → Configuration → API</i> (clé API). L'identifiant de chaque commande est visible dans <i>Outils → Équipements</i> (colonne de la commande, ou icône ⚙ de la commande).</small></p>
+    <p><label>Adresse de Jeedom<br><input type="text" id="jeeUrl" placeholder="http://192.168.1.10" autocomplete="off"></label></p>
+    <p><label>Clé API<br><input type="password" id="jeeKey" autocomplete="new-password" placeholder="Clé API Jeedom"></label> <small class="muted" id="jeeKeyState"></small></p>
+    <p class="jeerow"><label>ID commande température<br><input type="text" inputmode="numeric" id="jeeTemp" placeholder="ex. 1234"></label> <label>ID commande hygrométrie<br><input type="text" inputmode="numeric" id="jeeHum" placeholder="ex. 1235"></label></p>
+  </div>
+  <div data-prov="ha" hidden>
+    <p class="muted"><small>Dans Home Assistant : cliquez sur votre profil (en bas à gauche) → onglet <i>Sécurité</i> → <i>Jetons d'accès longue durée</i> → <i>Créer un jeton</i>. Le nom d'une entité (ex. sensor.cave_temperature) s'affiche dans <i>Paramètres → Appareils et services → Entités</i>.</small></p>
+    <p><label>Adresse de Home Assistant<br><input type="text" id="haUrl" placeholder="http://192.168.1.20:8123" autocomplete="off"></label></p>
+    <p><label>Jeton d'accès longue durée<br><input type="password" id="haToken" autocomplete="new-password" placeholder="Jeton Home Assistant"></label> <small class="muted" id="haTokenState"></small></p>
+    <p class="jeerow"><label>Entité température<br><input type="text" id="haTemp" placeholder="sensor.cave_temperature" autocomplete="off" spellcheck="false"></label> <label>Entité hygrométrie<br><input type="text" id="haHum" placeholder="sensor.cave_humidite" autocomplete="off" spellcheck="false"></label></p>
+  </div>
+  <p class="jeerow"><label>Température idéale (°C)<br><input type="number" id="jeeTmin" step="0.5" class="w5"> – <input type="number" id="jeeTmax" step="0.5" class="w5"></label> <label>Hygrométrie idéale (%)<br><input type="number" id="jeeHmin" class="w5"> – <input type="number" id="jeeHmax" class="w5"></label></p>
+  <p class="jeerow"><label><input type="checkbox" id="jeeOn"> Relever automatiquement toutes les</label> <input type="number" id="jeeEvery" aria-label="Intervalle de relevé en minutes" min="1" max="1440" class="w5"> minutes · <label>fuseau horaire <input type="text" id="jeeTz" class="w11"></label></p>
+  <fieldset class="aibox"><legend>Éclairage de la cave</legend>
+    <div data-prov="jeedom"><p class="jeerow"><label>ID commande « allumer »<br><input type="text" inputmode="numeric" id="jeeLOn" placeholder="ex. 2001"></label> <label>ID commande « éteindre » (facultatif)<br><input type="text" inputmode="numeric" id="jeeLOff" placeholder="ex. 2002"></label> <label>ID état (facultatif)<br><input type="text" inputmode="numeric" id="jeeLSt" placeholder="ex. 2003"></label></p></div>
+    <div data-prov="ha" hidden><p><label>Entité de la lumière ou de la prise<br><input type="text" id="haLight" placeholder="light.cave" autocomplete="off" spellcheck="false"></label></p></div>
+    <p class="jeerow"><label>Extinction automatique après <input type="number" id="lightAuto" min="0" max="720" class="w5"> minutes (0 = jamais)</label></p>
+  </fieldset>
+  <fieldset class="aibox"><legend>Climatisation / chauffage de la cave</legend>
+    <div data-prov="jeedom"><p class="jeerow"><label>ID commande « marche »<br><input type="text" inputmode="numeric" id="jeeHOn" placeholder="ex. 3001"></label> <label>ID commande « arrêt »<br><input type="text" inputmode="numeric" id="jeeHOff" placeholder="ex. 3002"></label> <label>ID commande « consigne »<br><input type="text" inputmode="numeric" id="jeeHSet" placeholder="ex. 3003"></label> <label>ID état de la consigne (facultatif)<br><input type="text" inputmode="numeric" id="jeeHSt" placeholder="ex. 3004"></label></p></div>
+    <div data-prov="ha" hidden><p><label>Entité de la clim ou du thermostat<br><input type="text" id="haClim" placeholder="climate.cave" autocomplete="off" spellcheck="false"></label></p></div>
+    <p class="jeerow"><label>Consigne autorisée de <input type="number" id="hvacMin" step="0.5" class="w5"> – <input type="number" id="hvacMax" step="0.5" class="w5"> °C</label></p>
+    <p class="muted"><small>Ces bornes évitent une consigne par erreur (par exemple 30 °C dans une cave).</small></p>
+  </fieldset>
   <p><button type="button" class="primary" id="jeeSave">Enregistrer</button> <button type="button" id="jeeTest">Tester la connexion</button> <button type="button" id="jeeNow">Relever maintenant</button></p>
   <hr>
-  <p><b>Historique déjà présent dans Jeedom</b><br><small class="muted">Importe les mesures passées (moyennes horaires) pour remplir les courbes dès le début.</small></p>
+  <p><b>Historique déjà présent dans votre domotique</b><br><small class="muted">Importe les mesures passées (moyennes horaires) pour remplir les courbes dès le début.</small></p>
   <p><label>Importer les <input type="number" id="jeeDays" min="1" max="365" value="30" class="w5"> derniers jours</label> <button type="button" id="jeeImp">Importer l'historique</button></p>
   <p id="jeeMsg" role="status" class="muted"></p>
 </section>

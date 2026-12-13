@@ -1164,3 +1164,7 @@ details.mnF>*:not(summary){margin-left:14px;margin-right:14px}details.mnF>*:last
 .donA{color:var(--wine);font-weight:600;text-decoration:none}.donA:hover,.donA:focus-visible{text-decoration:underline}
 .donP{margin:6px 0 10px}
 #helpMain h5{margin:14px 0 4px;font-size:.95rem}
+.climctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0 4px}
+.ctlbox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--field)}
+.ctlbox strong{font-size:22px;line-height:1.15}.ctlbox strong small{font-size:14px;font-weight:600;color:var(--muted)}
+.ctlbtn{display:flex;flex-wrap:wrap;gap:6px}.ctlbtn button{min-width:44px;min-height:40px}.ctlbtn button[aria-pressed="true"]{background:var(--brass,#c9a04a);color:#2a1a10;border-color:transparent;font-weight:700}

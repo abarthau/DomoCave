@@ -13,57 +13,65 @@ CE QU'IL FAUT SAVOIR AVANT
    Sur un téléphone, http://192.168.x.x:3000 N'AUTORISE PAS la caméra.
    Solutions : mettre l'appli derrière HTTPS (section 3), ou utiliser sur le téléphone
    le bouton « Analyser une photo… » (il ouvre l'appareil photo du téléphone et marche en HTTP).
-2) L'appli n'a pas de comptes utilisateurs. Définissez au moins un mot de passe (CAVE_PASSWORD).
-   Ne l'exposez jamais directement sur Internet (pas de redirection de port vers le NAS).
+2) L'appli a un seul compte, celui du propriétaire : un mot de passe, plus un identifiant et une photo
+   facultatifs (Configuration > Profil et sécurité). Il n'y a pas de comptes multiples ni de droits différents.
+   Les invités n'ont pas de compte : ils ouvrent la carte des vins (QR code), en lecture seule et sans mot de passe,
+   et peuvent choisir des vins ou se présenter par leur prénom.
+   Définissez un mot de passe (dans l'appli, ou avec la variable CAVE_PASSWORD).
+   Ne l'exposez jamais directement sur Internet (pas de redirection de port vers le serveur).
 3) Plusieurs appareils peuvent l'utiliser en même temps : la cave se rafraîchit toute seule (toutes les 8 s).
 
 
-1. SIMPLE : SUR LE PC WINDOWS (sans NAS)
+1. SIMPLE : SUR LE PC WINDOWS (sans Docker)
 ----------------------------------------
-Dans PowerShell, depuis le dossier de l'appli :
+Le plus simple : l'installateur Windows (voir docs/INSTALL.md). Sinon, avec Node.js installé,
+dans PowerShell, depuis le dossier de l'appli :
     $env:HOST="0.0.0.0"; $env:CAVE_PASSWORD="votre_mot_de_passe"; node server.js
 Le serveur affiche « Sur le réseau local → http://192.168.x.x:3000 » : ouvrez cette adresse sur le téléphone.
 Le pare-feu Windows peut demander d'autoriser Node.js sur le réseau privé : acceptez.
 Le PC doit rester allumé.
 
 
-2. RECOMMANDÉ : SUR LE NAS SYNOLOGY (Portainer ou Container Manager)
+2. RECOMMANDÉ : AVEC DOCKER (Portainer, Container Manager de Synology, Docker Compose)
 --------------------------------------------------------------------
+Méthode la plus simple : l'image Docker prête à l'emploi et la pile Portainer, décrites dans docs/INSTALL.md.
+Ce qui suit décrit la variante « dossier monté » (docker/docker-compose.mounted.yml) : aucune image à construire,
+et les mises à jour se font par simple copie des fichiers.
+
 a) Dans File Station, créez : /docker/cave-a-vin/app et /docker/cave-a-vin/data
-   (donc /volume1/docker/cave-a-vin/... ; adaptez les chemins du fichier docker-compose.yml si votre volume diffère)
+   (donc /volume1/docker/cave-a-vin/... ; adaptez les chemins du fichier docker-compose.mounted.yml si votre volume diffère)
 b) Copiez dans "app" : server.js, package.json et le dossier public.
    Copiez dans "data" : votre data.json actuel (pour garder vos bouteilles).
-c) Portainer : Stacks > Add stack > Web editor : collez le contenu de docker-compose.yml.
+c) Portainer : Stacks > Add stack > Web editor : collez le contenu de docker/docker-compose.mounted.yml.
    En bas, "Environment variables" : ajoutez CAVE_PASSWORD (et GEMINI_API_KEY si vous voulez la recherche de fiche complète).
    Cliquez sur Deploy the stack.
    (Container Manager de Synology : Projet > Créer, collez le même fichier, avec un fichier .env contenant CAVE_PASSWORD=...)
-d) Ouvrez http://IP-DU-NAS:3000 (le mot de passe est demandé ; le nom d'utilisateur est libre).
-e) Mise à jour de l'appli : double-cliquez sur scripts\deploy-nas.bat. Il copie les fichiers vers S:\cave-a-vin\app
+d) Ouvrez http://IP-DU-SERVEUR:3000 (le mot de passe est demandé ; l'identifiant est celui défini dans Configuration > Profil et sécurité, libre s'il n'y en a pas).
+e) Mise à jour de l'appli : copiez les nouveaux fichiers (server.js, package.json, public/) dans le dossier « app » monté par le conteneur
    sans toucher à data.json. Si server.js a changé, le conteneur redémarre tout seul (AUTO_RESTART) ; sinon rechargez la page avec Ctrl+F5.
-   Si votre NAS n'est pas en S:, éditez la liste $candidates en haut de deploy-nas.ps1, ou lancez : deploy-nas.bat -Destination "X:\chemin\app"
-f) Sauvegarde : le dossier /docker/cave-a-vin/data contient tout (data.json). Ajoutez-le à une tâche Hyper Backup.
-g) Un Dockerfile est fourni si vous préférez construire une image (docker build -t cave-a-vin .).
-   Il n'a pas été testé sur votre NAS.
-h) Machine virtuelle ou autre serveur : le même docker-compose.yml fonctionne partout où Docker est installé
+f) Sauvegarde : le dossier /docker/cave-a-vin/data contient tout (data.json, réglages, sauvegardes). Ajoutez-le à une tâche Hyper Backup.
+g) Un Dockerfile est fourni si vous préférez construire une image (docker build -t domocave .).
+   Il n'a pas été testé sur votre serveur.
+h) Machine virtuelle ou autre serveur : le même fichier fonctionne partout où Docker est installé
    (adaptez les chemins des volumes). Sans Docker : installez Node 18+ et lancez "node server.js" avec les variables ci-dessus.
 
 
 3. HTTPS POUR LA CAMÉRA DES TÉLÉPHONES (choisissez une option)
 ---------------------------------------------------------------
 Option A : Tailscale (le plus simple, ne demande aucune ouverture de port)
-   - Installez Tailscale sur le NAS (paquet Synology) et sur les téléphones.
+   - Installez Tailscale sur le serveur Docker (paquet Synology si besoin) et sur les téléphones.
    - Dans l'administration Tailscale, activez MagicDNS et HTTPS Certificates.
-   - Sur le NAS (SSH) : tailscale serve --bg 3000
-   - Ouvrez l'adresse https://nom-du-nas.xxxx.ts.net donnée par la commande : la caméra fonctionne, chez vous comme à l'extérieur.
+   - Sur le serveur (SSH) : tailscale serve --bg 3000
+   - Ouvrez l'adresse https://nom-du-serveur.xxxx.ts.net donnée par la commande : la caméra fonctionne, chez vous comme à l'extérieur.
 Option B : proxy inverse DSM avec un nom de domaine
    - DSM > Panneau de configuration > Portail de connexion > Avancé > Proxy inversé : créez une règle
      https://cave.votrenom.synology.me (port 443) -> http://localhost:3000.
    - Certificat : DSM > Sécurité > Certificat > Ajouter > Let's Encrypt (nom DDNS Synology ou votre domaine),
      puis associez-le à la règle. La validation Let's Encrypt demande généralement que le port 80 soit joignable un instant.
-   - Pour garder l'accès uniquement local, faites pointer ce nom vers l'IP locale du NAS (DNS de la box/du routeur).
+   - Pour garder l'accès uniquement local, faites pointer ce nom vers l'IP locale du serveur (DNS de la box/du routeur).
 Option C : certificat auto-signé
    - Fonctionne, mais chaque téléphone doit installer et approuver votre autorité de certification : lourd, à éviter.
-Android (Chrome) uniquement, pour tester : chrome://flags > "Insecure origins treated as secure" > ajoutez http://IP-DU-NAS:3000.
+Android (Chrome) uniquement, pour tester : chrome://flags > "Insecure origins treated as secure" > ajoutez http://IP-DU-SERVEUR:3000.
    C'est une rustine : préférez le HTTPS.
 
 
@@ -73,7 +81,7 @@ FONCTIONS PRINCIPALES (⚙ Configuration dans l'appli)
 - Données : sauvegarde / restauration (fichier .json), copies automatiques, migration région -> appellation.
 - Widget : réglages du widget à intégrer dans un design Jeedom (voir ci-dessous).
 - Sécurité : mot de passe modifiable ; 10 mots de passe erronés = blocage d'une minute pour l'adresse concernée.
-- Climat : température et hygrométrie de la cave lues dans Jeedom (historique et graphiques sur le tableau de bord).
+- Domotique (ex-Climat) : température et hygrométrie de la cave lues dans Jeedom ou Home Assistant (historique et graphiques sur le tableau de bord), avec commandes de la lumière et de la clim / du chauffage de la cave (réservées à la personne connectée). Home Assistant : adresse, jeton d'accès longue durée et noms d'entités (sensor.…, light.…, climate.…).
 - IA : clés Gemini / Claude (enregistrées sur le serveur, jamais dans les sauvegardes), choix du fournisseur.
 - Diagnostic : journaux (niveau réglable, téléchargement), version du serveur.
 - Bouteilles non affectées : on peut ajouter ou dupliquer une bouteille « sans casier », puis la ranger plus tard
@@ -89,7 +97,7 @@ Tout le reste demande le mot de passe. Ne publiez pas ces adresses sur Internet 
 WIDGET JEEDOM
 -------------
 Design Jeedom > mode édition > ajouter un élément Texte/HTML, puis coller :
-  <iframe src="https://IP-DU-NAS:3001/widget.html" style="width:520px;height:340px;border:0;background:transparent"></iframe>
+  <iframe src="https://IP-DU-SERVEUR:3001/widget.html" style="width:520px;height:340px;border:0;background:transparent"></iframe>
 (le code prêt à copier est dans Configuration > Widget). Jeedom en https : utilisez l'adresse https du widget.
 
 
@@ -97,8 +105,8 @@ VARIABLES DISPONIBLES
 ---------------------
 HOST            127.0.0.1 (défaut, ce PC seulement) ou 0.0.0.0 (réseau local)
 PORT            3000 par défaut
-CAVE_PASSWORD   mot de passe (nom d'utilisateur libre). Vide = pas de protection
-DATA_DIR        dossier où est écrit data.json (par défaut : le dossier de l'appli)
+CAVE_PASSWORD   mot de passe initial. Vide = pas de protection. Un mot de passe défini dans l'appli (Profil et sécurité) a la priorité
+DATA_DIR        dossier des données (par défaut : sous-dossier data/ ; une ancienne installation dont data.json est à côté de server.js reste inchangée)
 GEMINI_API_KEY / ANTHROPIC_API_KEY   recherche de fiche complète par IA (facultatif)
 
 AIDE INTEGREE
@@ -120,230 +128,7 @@ FUSION DES DOUBLONS (public/doublons.js)
   harmonise leurs fiches autour d'une fiche de référence choisie (sauvegarde automatique avant).
 
 
-Carte Invité (ex-« Carte téléphone ») : pastilles « à boire » (option : toutes sauf « Passé ») et bandeau « À boire en ce moment »
-  Configuration > Carte Invité règle tout ce que voient les invités (titre, classement, infos par vin, pastilles, bandeau, filtres, recherche, bouton d'accord, contenu de la fiche).
-  Les vins sans période « À boire » n'ont ni pastille ni place dans le bandeau. Mise à jour : relancer deploy-nas.bat puis redémarrer le conteneur (server.js a changé).
-
-
-Liste de course : réglages
-  Configuration > Liste de course : niveau par défaut, seuil « couverte », seuil « à renforcer », catégories et appellations suivies, ajouts personnels (mots-clés cherchés dans nom, appellation, région, cépage, domaine). Enregistré dans settings.json sur le serveur. server.js a changé : redémarrer le conteneur.
-
-
-Liste de course étendue
-  ~70 appellations de toutes les régions et de plusieurs pays, couverture par type de plat (13 familles), explorateur par nom/région/plat, bouton « Ajouter à ma liste » (enregistré dans settings.json). server.js a changé : redémarrer le conteneur.
-
-Recherche d'anomalies : « Actualiser les informations » > onglet « Anomalies ». Contrôle local (sans IA) des fiches : valeurs impossibles, incohérences couleur/appellation/cépage/région, fenêtre « À boire », variantes d'écriture, contradictions entre exemplaires. Corrections proposées à cocher, sauvegarde automatique avant application. Fichier : public/anomalies.js.
-
-Tableau de bord, nouveautés : indicateur « Prix moyen par bouteille » (et médiane), cartes « Maturité du stock », « À boire avant fin de l'année prochaine » et « Cépages » (les clics ouvrent le tableau filtré). Tableau de bord configurable : Configuration > Tableau de bord (indicateurs et cartes affichés, ordre, largeur, colonnes, classements, mode compact ; par appareil). Les fenêtres Configuration et Actualiser s'adaptent à la taille de l'écran (le contenu défile). Fichier : public/dashcfg.js.
-
-Tableau de bord : pour les bouteilles sans période « à boire », la carte Maturité affiche une estimation indicative (« ≈ »), non enregistrée dans les fiches. Catalogue d'appellations élargi et règles d'anomalies corrigées d'après la liste 2022. Mise à jour : le bandeau « nouvelle version disponible » surveille maintenant tous les fichiers de public/ ; les copies « avant-… » de plus de 90 jours sont supprimées (les sauvegardes quotidiennes ne sont pas concernées) ; server.js a changé : redémarrer le conteneur. Question pour Gemini/Copilot : la contenance de la fiche (magnum, demi…) est maintenant transmise, pour que prix, garde et notes correspondent à cette contenance (server.js : redémarrer le conteneur). Scan : pastille de résultat (✓ vert trouvé en ligne, ✗ rouge introuvable, ⌂ bleu déjà en cave, ▣ violet base locale, ≈ orange proche d'une fiche, ! gris erreur). Vue tableau : « Supprimer la sélection » (fenêtre de confirmation, sauvegarde automatique, envoi dans la benne à verre). Téléphone : le bandeau du haut se replie derrière un bouton « Menu » (écran étroit seulement). Liste de course : option « Origine France uniquement » (en haut de l'onglet et dans Configuration > Liste de course) ; nécessite de redémarrer le conteneur une fois (server.js). Menu complet : Accord mets-vins > onglet « Menu complet » (apéritif, entrées, plats, fromages, desserts + nombre de convives) : vins proposés service par service, alternative d'une autre couleur, quantités selon le stock, récapitulatif, copie, impression, menus enregistrés. Fichier : public/menu-repas.js. Quantités réalistes par service (réglage Consommation légère/normale/généreuse, bouteilles par buveur affichées) ; « Autres vins possibles » pour chaque service avec « Choisir celui-ci ».
-
-Saisie d'une bouteille : autocomplétion (domaine, appellation, région, cépage, pays), couleur en pastilles, contrôle des anomalies/doublon à l'enregistrement (corrections proposées). Le bouton « Premier libre » a été retiré. Fichier : public/saisie.js.
-
-Menu « Scanner » repliable (colonne de gauche) : la caméra et ses réglages se déplient à la demande ; replié par défaut pour laisser la fiche du vin visible. Fichier : public/scanmenu.js.
-
-Benne à verre : Configuration > Benne à verre. Corbeille des bouteilles bues et des fiches supprimées : remise en cave, suppression définitive, vidage (tout / supprimées / bues / par âge) avec sauvegarde automatique. Nécessite le redémarrage du conteneur (server.js). Fichier : public/benne.js.
-
-Modifier une fiche copie automatiquement la question pour Gemini/Copilot (désactivable par une case, par appareil).
-
-Recherche / réponse collée de Gemini ou Copilot : les champs déjà remplis mais différents sont proposés un par un (Conserver / Remplacer).
-
-Anomalies : la correction proposée est modifiable et se valide anomalie par anomalie (bouton Valider) ou en lot (cases cochées). « Ouvrir » affiche ces bouteilles dans la vue tableau (filtrées et sélectionnées, prêtes pour « Modifier la sélection »).
-
-Enregistrement d'une fiche : si le cadre orange « À vérifier » apparaît, la fiche n'est PAS encore enregistrée. Un nouveau clic sur « Enregistrer » ramène sur ce cadre ; choisissez « Corriger », « Revenir à la fiche » ou « Enregistrer quand même ».
-
-Fiche de modification : la barre « Enregistrer / Annuler » reste collée en bas du panneau, même quand la fiche est longue (après une recherche Gemini/Copilot, par exemple).
-
-Modification en groupe (« Appliquer à N bouteille(s) ») : si aucune valeur n'a changé (par exemple après « tout conserver »), un message s'affiche dans la fiche pour l'expliquer, au lieu d'un simple bandeau éphémère.
-
-Liste de course > « Bonnes affaires » : recherche web d'offres pour une appellation, avec lien, prix habituel et argument chiffré (nécessite une clé Gemini/Claude, sinon copier-coller). Nécessite le redémarrage du conteneur (server.js modifié).
-
-Liste de course : les lignes ajoutées par vous (« Ajouter à ma liste » ou éléments personnalisés) sont encadrées en or avec le badge « ★ ajouté par vous ».
-
-Bonnes affaires : prix maximum suggéré (20 % au-dessus de votre prix habituel pour l'appellation) et « Recherche directe (sans IA) » : lecture des données schema.org des pages de recherche de Vinatis, iDealwine, Twil (modifiable via la variable DEALS_SITES, JSON [{name,url avec {q}}]). Fonctionne seulement si le site publie ses prix dans sa page ; le diagnostic par site s'affiche. server.js modifié : redémarrer le conteneur.
-
-Liste de course > « Explorer toutes les appellations » : les appellations déjà ajoutées à votre liste sont encadrées en or avec le badge « ★ dans ma liste ».
-
-Climat de la cave : un clic (ou le survol à la souris, ou un glissé au doigt) sur une courbe affiche la valeur, la date et l'heure du point le plus proche ; flèches gauche/droite au clavier.
-
-Carte Invité (Configuration) : nouvelles options — message d'accueil et de pied de page, tris supplémentaires (millésime décroissant, appellation, domaine), nombre de vins, quantité (×N), thème clair/sombre/auto, couleur d'accent, masquer les vins « à attendre » / « passés ». server.js modifié : redémarrer le conteneur.
-
-Carte Invité : option « Prix » (sur chaque vin et dans la fiche), désactivée par défaut. Premier montant du champ Prix uniquement. server.js modifié : redémarrer le conteneur.
-
-Configuration > Général : choix de l'habillage (skins) de l'application — Classique, Château, Champagne, Bourgogne, Ardoise, Forêt, Contraste élevé (public/skins.css et skins.js). Mémorisé par navigateur ; se combine avec le thème clair/sombre/auto.
-
-Les habillages s'appliquent aussi à la page « Carte des vins » (imprimable : titres et filets aux couleurs de l'habillage, papier restant clair) et, pour la carte invité, via Configuration > Carte Invité > Apparence > Habillage (valable pour tous les invités ; /skins.css est servi sans mot de passe). server.js modifié : redémarrer le conteneur.
-
-Carte Invité > Habillage : option « Comme l'application » = suit l'habillage choisi dans Configuration > Général (mémorisé aussi sur le serveur au dernier choix fait). server.js modifié : redémarrer le conteneur.
-
-Carte Invité : « Sélectionner ce vin » (Configuration > Carte Invité, option désactivée par défaut). Les invités marquent des vins ; bouton « Sélection invités » dans l'appli (casiers, tableau, retirer) et « Tout effacer… » vin par vin : remettre en cave ou marquer bue(s). Seule écriture sans mot de passe, bornée. server.js modifié : redémarrer le conteneur.
-
-Sauvegarde sur un partage Samba (Configuration > Données) : adresse du NAS, partage, sous-dossier, utilisateur, mot de passe, version SMB, nombre de copies conservées, envoi automatique quotidien, bouton « Tester la connexion » (client, identifiant, partage, droit d'écriture) et « Envoyer une sauvegarde maintenant ».
-  Elle utilise le programme smbclient (paquet Alpine « samba-client »). Dans le conteneur : bouton « Installer le client Samba » dans l'appli (perdu si le conteneur est recréé), ou mettre à jour la pile avec le docker-compose.yml fourni (il installe samba-client au démarrage). Réglages enregistrés dans data/smb.json (accès réservé au serveur).
-  server.js modifié : redémarrer le conteneur.
-
-Samba, corrections : les champs saisis ne s'effacent plus avant l'enregistrement ; le dossier de destination n'est plus jamais créé (le test et l'envoi signalent « le dossier de destination n'existe pas ») ; chaque appel à smbclient est tracé dans le journal (commande, code, durée, sortie, sans le mot de passe) ; après un envoi, le chemin complet et le nom du fichier sont affichés. server.js modifié : redémarrer le conteneur.
-
-Scanner : après un code-barres, bouton « Modifier la fiche » (édition directe, sans lire l'étiquette) ; pour un vin déjà en cave, il ouvre « Modifier la bouteille ».
-
-Vue tableau : « Déclarer bue(s) » dans la barre de sélection (une ou plusieurs lignes), avec confirmation et sauvegarde automatique.
-
-Vue tableau : cocher ou cliquer une ligne replie « Scanner » et affiche la fiche du vin dans le bandeau de gauche.
-
-Ajout de plusieurs bouteilles identiques : on peut maintenant choisir tous leurs emplacements avant d'enregistrer (clic pour ajouter, reclic pour retirer) ; le reste éventuel se place ensuite.
-
-Carte de France : sur la Carte Invité les chiffres sont des vins (références), plus des « bouteilles » ; le tableau de bord continue de compter des bouteilles.
-
-Accords > Menu complet : « Vos convives sont plutôt… » (fêtards, amateurs, connaisseurs). Les belles bouteilles sont écartées pour les fêtards et les amateurs, favorisées pour les connaisseurs ; niveau d'après le prix de la fiche (ou grand cru / premier cru). Le niveau s'affiche sur chaque vin proposé.
-
-Casiers superposés : bouton « ⇡ Superposer » sur un casier (au-dessus du précédent), « ⇣ Détacher » pour le remettre à côté. Nécessite de redémarrer le conteneur (server.js modifié).
-
-Graphiques de la fiche : évolution du prix (relevés enregistrés à chaque changement de prix, historique démarrant à la mise à jour) et de la maturité (déduite de la période « À boire »). Redémarrer le conteneur (server.js modifié).
-
-Fiche du vin : en plus du prix et de la maturité, température de service, stock et consommation, position dans la cave, mini-carte d'origine, note et pictogrammes d'accords. Configuration > Fiche du vin : choisir les éléments et leur ordre (par appareil). Aucun redémarrage du conteneur nécessaire (server.js inchangé depuis la version précédente).
-
-Anomalies : seules les bouteilles en cave sont analysées (bouteilles bues et benne à verre ignorées ; l'ancienne case « Inclure aussi les bouteilles déjà bues » est supprimée).
-
-Statistiques par casier : au-dessus de chaque casier (vue Casiers). Configuration > Casiers : choisir les statistiques (remplissage, couleurs, maturité, à boire, valeur, prix moyen, millésimes, régions) et leur ordre, par appareil. Pas de redémarrage du conteneur.
-
-Saisie d'une bouteille : autocomplétion améliorée (nom de cuvée et contenance ajoutés, tolérance aux fautes de frappe, « St » = « Saint », mots dans le désordre, suggestions classées selon les champs déjà remplis, lettres tapées soulignées, reprise des caractéristiques d'une cuvée connue). Millésime et alcool : boutons − / + et flèches du clavier. Pas de redémarrage du conteneur.
-
-Recherche principale : suggestions pendant la saisie (vins de la cave et propriétés : domaine, appellation, région, cépage, pays, couleur, millésime, accords), recherche tolérante aux accents et aux mots dans le désordre dans les casiers et le tableau. Pas de redémarrage du conteneur.
-
-Anomalies de prix : un prix hors de la fourchette (prix mini / prix maxi) est signalé et ramené, après validation, à la borne la plus proche (correction modifiable). Pas de redémarrage du conteneur.
-
-Anomalies : boutons − / + sur les corrections proposées (prix, prix mini/maxi, alcool, millésime) ; traitement des anomalies aussi accessible depuis Configuration > Données. Pas de redémarrage du conteneur.
-
-Anomalies : un prix proposé comportant des décimales est arrondi à l'euro (vers l'intérieur de la fourchette pour un prix hors fourchette). Pas de redémarrage du conteneur.
-
-Anomalies « Espaces en trop » : les retours à la ligne ne sont plus considérés comme des espaces superflus (et conservés par la correction) ; le message précise le champ et le motif. Pas de redémarrage du conteneur.
-
-Carte Invité : graphiques et illustrations dans la fiche d'un vin (maturité, température de service, mini-carte d'origine, jauge de note, pictogrammes d'accords), réglables dans Configuration > Carte Invité > Fiche détaillée. REDÉMARRER le conteneur (server.js modifié).
-
-
-Carte Invité : expérience des invités. Configuration > Carte Invité > « Expérience des invités » : Aidez-moi à choisir, Surprenez-moi, filtres combinables, comparer deux vins, glisser entre les fiches, bouton ⚙ (langue FR/EN, taille du texte, installation sur l'écran d'accueil, hors connexion). Transitions animées. Nouveaux fichiers : public/carte-plus.js, manifest.webmanifest, sw.js, icon-192.png, icon-512.png. server.js modifié : redémarrer le conteneur ; Ctrl+F5 puis deploy-nas.bat.
-
-Carte Invité : bouton « ? » à côté du ⚙ : liste, en français ou en anglais, les fonctions activées de la carte. Fichiers : carte_des_vins.html, carte-plus.js, aide.js, docs/LISEZMOI.txt (pas de changement de server.js).
-
-Carte Invité : l'invité peut choisir son habillage (skin) dans le ⚙ (ou garder celui de l'hôte) ; mémorisé sur son téléphone. Fichiers : carte_des_vins.html, carte-plus.js, aide.js, docs/LISEZMOI.txt (server.js inchangé).
-
-Carte des vins imprimable (carte.html) : second niveau de classement « Puis, à l'intérieur, par » (ex. couleur puis appellation). Fichiers : carte.html, aide.js, docs/LISEZMOI.txt (server.js inchangé).
-
-Carte imprimable : séparation du 2e niveau redessinée (titre en petites capitales avec losange et filet doré), points de conduite entre le vin et son prix. Fichier : carte.html (server.js inchangé).
-
-Carte Invité : dans la comparaison de deux vins, bouton « Lequel boire ? » (plat ou occasion demandé, conseil fondé sur l'accord mets-vin et la maturité à la date du jour). Fichiers : carte-plus.js, aide.js, docs/LISEZMOI.txt (server.js inchangé).
-
-Climat de la cave : courbes avec séparation des jours (bandes alternées très légères, trait pointillé à minuit, jour de la semaine sur 7 jours ; séparation par mois sur 1 an). Fichiers : climate.js, docs/LISEZMOI.txt (server.js inchangé).
-
-Casiers : le bloc Statistiques de chaque casier est repliable (clic sur « Statistiques », état mémorisé par casier sur l'appareil). Fichiers : rackstats.js, style.css, aide.js, docs/LISEZMOI.txt (server.js inchangé).
-
-Casiers : les boutons ◀ ▶, Superposer, Modifier et Supprimer sont regroupés sous un bouton « ⚙ Actions » dépliable. Fichiers : app.js, style.css, aide.js, docs/LISEZMOI.txt (server.js inchangé).
-
-Widget Jeedom : les casiers « superposés » dans l'appli le sont aussi dans le widget. Fichiers : server.js (redémarrer le conteneur), widget.html, docs/LISEZMOI.txt.
-
-Casiers : le compteur « bouteilles / emplacements » à côté du nom du casier est retiré (le widget Jeedom l'affiche toujours). Fichiers : app.js, style.css, docs/LISEZMOI.txt.
-
-Casiers : en-tête plus compact (espaces verticaux réduits au-dessus, autour du bouton Actions et de Statistiques). Fichiers : style.css, docs/LISEZMOI.txt.
-
-Casiers : en-tête encore plus compact. Fichier : style.css.
-
-Tableau de bord : la carte « À boire avant fin… » s'adapte en hauteur aux cartes voisines (nombre de vins affichés ajusté, le reste derrière « Voir les N dans le tableau »). Fichiers : app.js, aide.js, docs/LISEZMOI.txt.
-
-Casiers : nouveau bouton « 💡 Optimiser le rangement » (regroupement par appellation/région/couleur/cépage/producteur, à boire vite en haut ou vins frais en bas, suppression des trous, avant/après, annulable). Nouvelle route serveur POST /api/bottles/arrange (déplacement en lot, tout ou rien) : REDÉMARRER le conteneur. Fichiers : server.js, rangement.js (nouveau), index.html, app.js, aide.js, docs/LISEZMOI.txt.
-
-Optimiser le rangement : contraintes par casier (couleur, région/appellation, maturité), mémorisées sur l'appareil ; les bouteilles hors contrainte restent en place, celles sans place deviennent non affectées (annulable). Fichiers : rangement.js, aide.js, docs/LISEZMOI.txt. Pas de redémarrage du conteneur.
-
-Recherche : les notes personnelles des fiches sont maintenant incluses (casiers, tableau, résultats). Fichiers : searchsuggest.js, app.js, aide.js, docs/LISEZMOI.txt.
-
-Optimiser le rangement : paramétrage mémorisé et rechargé à l'ouverture, essais d'organisation nommés (enregistrer / charger / supprimer), bouton « Appliquer » remplacé par « C'est parti » : guidage pas à pas, un déplacement validé à la fois (ordre sans collision, bouteille posée de côté si nécessaire, retour d'une étape, arrêt et reprise). Fichiers : rangement.js, aide.js, docs/LISEZMOI.txt. Pas de redémarrage du conteneur.
-
-Carte Invité : si la sélection par les invités est activée, un popup demande le prénom (facultatif) à la première ouverture ; il est mémorisé sur le téléphone, modifiable dans le bouton ⚙, et utilisé pour la sélection. Fichiers : carte-plus.js, aide.js, docs/LISEZMOI.txt. Pas de redémarrage du conteneur.
-
-Carte Invité : vins liés à l'invité. Si son prénom (saisi dans le popup d'accueil) figure dans le champ Notes d'un vin, la carte le lui propose (« Pour vous »), il peut l'ajouter à sa sélection et vous le voyez marqué « lié à ses notes » dans « Sélection invités ». Nouvelle option « Lier les vins à l'invité » (Configuration > Carte Invité, cochée par défaut, nécessite la sélection invités). Nouvelle route serveur GET /api/menu/mine (clés seulement, limitée en fréquence) : REDÉMARRER le conteneur. Fichiers : server.js, carte-plus.js, carte_des_vins.html, picks.js, index.html, aide.js, docs/LISEZMOI.txt.
-
-Carte Invité : l'encadré « Pour vous » est repliable (état mémorisé sur le téléphone). Fichiers : carte-plus.js, aide.js, docs/LISEZMOI.txt. Pas de redémarrage du conteneur.
-
-Carte Invité : bouton 📊 « Statistiques Cave » (à côté de ? et ⚙) avec illustrations : total, couleurs (anneau), maturité, millésimes (histogramme), régions, appellations, cépages, pays. Chaque rubrique se coche dans Configuration > Carte Invité > « Statistiques Cave » (tout décoché par défaut ; bouton masqué si rien n'est coché). Le serveur n'envoie que des totaux par catégorie. Fichiers : server.js (REDÉMARRER le conteneur), carte-plus.js, carte_des_vins.html, index.html, aide.js, docs/LISEZMOI.txt.
-
-Carte Invité : lien « Rechercher sur internet » en bas de chaque fiche (recherche Google : nom, domaine, millésime ; nouvel onglet), désactivable dans Configuration > Carte Invité > Expérience des invités. Fichiers : server.js (REDÉMARRER le conteneur), carte-plus.js, index.html, aide.js, docs/LISEZMOI.txt.
-
-Carte Invité : le bouton « Statistiques Cave » reprend exactement le style des boutons ? et ⚙ (icône à barres, même taille), et le titre est décalé sur petit écran pour ne pas passer sous les trois boutons. Fichier : carte_des_vins.html, docs/LISEZMOI.txt. Pas de redémarrage du conteneur.
-
-Nouveau menu « 👥 Invités & goûts » : fiches d'invités habituels (aime / n'aime pas : couleurs, régions, appellations, cépages, mots-clés ; remarque privée). Sur la Carte Invité, si le prénom saisi est reconnu, un encadré « ✨ Pour vous » propose jusqu'à 6 vins prêts à boire selon ses goûts (jamais ce qui est à éviter). Option « Proposer des vins selon les goûts » (Configuration > Carte Invité). Nouvelles routes serveur /api/guest-tastes (protégée) et GET /api/menu/for (invités, limitée en fréquence). Données dans data.json (champ guestTastes, incluses dans la sauvegarde). Fichiers : server.js (REDÉMARRER le conteneur), invites.js (nouveau), index.html, carte-plus.js, aide.js, docs/LISEZMOI.txt.
-
-
-Invités & goûts, style recherché : par invité, sucrosité (sec uniquement / aime les moelleux), corps-alcool (léger / puissant), maturité (prêts seulement / garde acceptée), styles aimés ou non (fruité, boisé, épicé, minéral, floral, frais, rond, tannique), budget max et millésime min. Déduit de la dégustation, de l'alcool, du nom, et d'une table indicative cépages/appellations ; aucune donnée inventée. Fichiers : server.js (REDÉMARRER le conteneur), invites.js, aide.js, docs/LISEZMOI.txt.
-
-Accueil personnalisé et « Mes préférences » (Carte Invité) : après la saisie du prénom, message « Heureux de vous revoir » (invité connu) ou « Heureux de vous rencontrer », puis boutons « Consulter la carte » / « Mettre à jour mes préférences » (formulaire écrivant dans la base Invités & goûts : couleurs, styles, sucrosité, corps, maturité uniquement). Nouvelle route invitée /api/menu/me (GET/POST, limitée en fréquence, 2 Ko max, 200 fiches max), ancienne version conservée (bouton Restaurer). Option guestself (Configuration > Carte Invité, cochée par défaut). Fichiers : server.js (REDÉMARRER le conteneur), carte-plus.js, invites.js, index.html, aide.js, docs/LISEZMOI.txt.
-
-Fiche latérale : bandeau de couleur du vin (rouge, blanc, rosé, effervescent) en tête de la fiche, avec la contenance. Fichiers : app.js, style.css (pas de redémarrage du conteneur).
-
-Degré d'alcool des invités : choix léger / modéré / puissant (fiche Invités & goûts et formulaire « Mes préférences » de la Carte Invité), selon le champ Alcool de la fiche vin. Fichiers : server.js (REDÉMARRER le conteneur), invites.js, carte-plus.js, aide.js, docs/LISEZMOI.txt.
-
-Refonte de l'interface : en-tête allégé (menu « Réceptions » regroupant Sélection invités, Invités & goûts, Accord mets-vins, Carte des vins, QR code ; boutons Configuration et Aide) ; « Actualiser les informations » déplacé dans Configuration > Données ; tableau de bord (bande d'indicateurs, alertes compactes, couleurs de statut communes) ; pied de page réduit à « À jour · Dernière mise à jour » (détail dans Configuration > Version et fichiers) ; Configuration en navigation latérale groupée (Application / Cave et données / Partage / Système) avec recherche de rubrique. Fichiers : index.html, style.css, app.js, config.js, topfold.js, aide.js, docs/LISEZMOI.txt (aucun redémarrage du conteneur).
-
-Syslog : Configuration > Diagnostic > Serveur syslog envoie le journal vers un serveur syslog (UDP/TCP, RFC 5424 ou 3164, niveau minimum, facility, nom d'application) avec bouton de test. Réglages enregistrés dans settings.json. Fichiers : server.js (REDÉMARRER le conteneur), index.html, config.js, style.css, aide.js, docs/LISEZMOI.txt.
-
-Connexion : nouvelle page de connexion (login.html) avec session par cookie (HttpOnly, SameSite=Lax, 30 jours si « Rester connecté »), pastille de profil dans l'en-tête (photo facultative recadrée 256 px, identifiant facultatif, déconnexion). Fichiers de données : sessions.json (empreintes), profile.json et avatar.bin dans le dossier de données. L'authentification HTTP Basic reste acceptée pour les scripts (l'identifiant n'est contrôlé que s'il est défini). Changer le mot de passe ferme toutes les sessions.
-Widget : Configuration > Widget propose maintenant le code d'une carte iframe et des capteurs REST pour Home Assistant.
-La « Carte Online » s'appelle désormais « Carte Invité » partout.
-Fichiers : server.js (REDÉMARRER le conteneur), login.html, profil.js, index.html, style.css, app.js, config.js, aide.js, carte*.js/html, invites.js, picks.js, skins.js, sw.js, docs/LISEZMOI.txt.
-
-Qualité du code et accessibilité
-- Le fichier public/app.js est découpé en 8 fichiers (app-core, app-table, app-dash, app-racks, app-fiche, app-scan, app-label, app-main). L'ancien app.js n'est plus chargé : vous pouvez le supprimer.
-- Des tests automatiques sont dans le dossier tests/ (npm test, Node 20 ou plus) : API, rangement, carte invité, connexion, syslog, contrôles du site. Ils ne touchent pas à vos données (dossier temporaire).
-- Le style utilise des jetons communs (espacements, rayons, ombres) et un socle commun pour dialogues, champs et états vides ; lien « Aller au contenu », focus visible au clavier, mouvements réduits respectés.
-
-Fiche du vin (bandeau latéral)
-- Titre, infos principales (sans répétition de la couleur, du volume ni de la région) et emplacement en haut ; actions principales juste dessous (Boire, Modifier, Déplacer) et menu « Plus » pour les autres. Prix et période « à boire » ne sont plus répétés quand leur graphique est affiché.
-
-Renforcement de la sécurité
-- En-têtes de sécurité sur toutes les pages (CSP, nosniff, anti-affichage dans un cadre étranger, pas de référent). Le widget reste intégrable.
-- La carte invité n'est pas modifiée : le QR code et la page restent accessibles sans mot de passe sur le réseau local.
-- Mot de passe : 10 caractères minimum pour les nouveaux mots de passe. Bandeau d'alerte si la cave est accessible du réseau sans mot de passe.
-- Configuration > Profil et sécurité > Sécurité du réseau : état, HTTPS obligatoire pour se connecter (à activer depuis une page https://), jeton du widget (à remettre dans Jeedom / Home Assistant), fermeture des autres sessions, derniers événements. Les événements « [sécurité] » partent aussi vers le serveur syslog.
-- Copies Samba : phrase de chiffrement facultative (AES-256-GCM). Sans elle, impossible de les relire : notez-la. Restauration : la phrase est demandée.
-- Adresse de Jeedom contrôlée (http ou https). docker-compose.yml : no-new-privileges, droits système inutiles retirés, limites de mémoire et de processus (à mettre à jour dans Portainer puis redéployer la pile).
-
-Nouveau nom : DomoCave
-- L'application s'appelle désormais DomoCave (titres, page de connexion, widget, aide, messages, journal, syslog).
-- Les nouvelles copies et exports s'appellent « domocave-….json ». Les anciens fichiers « ma-cave-….json » restent reconnus (liste, restauration, nettoyage).
-- Les noms techniques ne changent pas, pour ne rien casser : dossier et conteneur « cave-a-vin », adresses, données.
-- Si vous avez réglé un nom d'application personnalisé dans le syslog, il est conservé ; l'ancien nom par défaut « ma-cave » devient « domocave ».
-
-Version
-- DomoCave version 0.1, affichée dans Configuration > Version et fichiers. Le numéro vient de package.json (champ "version").
-
-Carte de France
-- Dans la fiche d'un vin, le point est placé sur l'appellation (par exemple Sancerre) et non plus au centre de la région ; si l'appellation est inconnue, le centre de la région est utilisé et indiqué. L'appellation prime sur une région mal saisie. Une trentaine d'appellations ont été ajoutées (Alsace, Champagne, Loire, Rhône, Languedoc, Sud-Ouest, Savoie).
-
-Carte Invité plus simple sur téléphone
-- En-tête compact (titre à gauche, boutons statistiques, aide et réglages à droite), actions en grille 2 x 2, puis barre collante réduite à la recherche et aux filtres de couleur (plus de boutons géants qui mangent l'écran).
-- Flèche « remonter » après un long défilement, cartes de vins plus compactes, couleur affichée quand deux vins ont le même nom et le même millésime, filtres qui indiquent qu'on peut les faire défiler.
-- Configuration > Carte Invité : rubriques repliables avec compteur, préréglages Simple / Complète / Minimale, aperçu téléphone intégré, bouton Enregistrer toujours visible.
-
-Benne à verre dans le tableau : la case « Inclure la benne à verre » (vue Tableau) affiche aussi les bouteilles bues et les fiches supprimées ; leur emplacement est « Dans la benne à verre » (et non plus « Non affectée à un casier »).
-
-Aide contextuelle : chaque onglet de Configuration a un petit bouton « ? » (en haut à droite) qui ouvre l'aide à la rubrique correspondante.
-
-Info-bulles de Configuration : en survolant un champ, une case ou un bouton de Configuration, une info-bulle explique son rôle (public/config-tips.js).
-
-Logo : nouveau logo « le verre dans le C » (en-tête, onglet, icônes téléphone, page de connexion). L'ancien est conservé dans logo-ancien.svg. Après mise à jour, une carte invité déjà installée sur un téléphone peut garder l'ancienne icône un moment.
-
-Carte invité : la fenêtre Réglages se termine par une section « DomoCave » précisant que la carte est gérée avec DomoCave (logo, texte FR/EN).
-
-Carte papier (carte.html) : mention « Cette carte des vins est gérée avec DomoCave… » (logo) en fin de carte, désactivable par la case « Mention « gérée avec DomoCave » en bas de la carte ». Carte invité : la phrase « Elle ne montre que… » est retirée.
-
-Carte papier : découpage en pages A4 (aperçu et impression identiques). Bloc « Mise en page A4 et impression » : marges, taille du texte, police, 1 ou 2 colonnes, fond blanc/crème, nouveau groupe par page, numéros de page, rappel du titre, filet décoratif. La mention « gérée avec DomoCave » est répétée en bas de chaque page. À l'impression : « Pas de marges », échelle 100 %, sans en-têtes/pieds de page du navigateur. Réglages mémorisés dans le navigateur.
-
-Soutien : lien « Soutenir DomoCave » (don libre PayPal) en bas de page (masquable dans Configuration > Général), dans Configuration > Version et fichiers et dans l'aide. Adresse définie dans public/don.js. Rien n'est affiché sur la carte invité, la carte papier, le widget ni la page de connexion.
-
-Carte papier, bandeau de réglages : rubriques repliables avec compteurs, modèles Restaurant / Détaillée / Liste simple, filtre et Tout cocher/décocher dans « Vins à afficher », nombre de pages A4 affiché, boutons Imprimer et Actualiser toujours visibles.
-
-Soutien : la phrase et le lien « Soutenir DomoCave » figurent aussi en bas de Configuration > Carte Invité (réservé à l'hôte, jamais visible des invités).
-
-Langue : Configuration > Général > « Langue de l'application » (Auto / Français / English). Auto suit la langue du navigateur. Tout est traduit par un dictionnaire (public/i18n.js + public/lang/en.js) appliqué à l'affichage : les données de vos fiches ne sont jamais modifiées. Limites : mots-clés de recherche d'Accord mets-vins (français), journal du serveur, aide détaillée (français pour l'instant). Pour ajouter une langue : copier public/lang/en.js en public/lang/xx.js, traduire les valeurs, puis déclarer le code dans public/i18n.js (LANGS et LOC). Le serveur doit être redémarré une fois (server.js : /i18n.js et /lang/en.js servis à la page de connexion).
-
+VIE PRIVÉE ET LICENCE
+---------------------
 Vie privée / RGPD : DomoCave tourne uniquement chez vous, sans compte en ligne, sans statistiques ni pistage. Seules les fonctions que vous déclenchez contactent l'extérieur (recherche code-barres, recherche web ou lecture d'étiquette par IA avec votre clé, bonnes affaires, moteur OCR, polices Google Fonts). Détail dans l'Aide, rubrique « Vie privée et RGPD ».
-
 Licence : DomoCave est un logiciel libre sous licence GNU AGPL-3.0 (voir NOTICE.txt). Utilisation personnelle ou familiale : aucune obligation. Si vous modifiez le code et le proposez à d autres utilisateurs, vous devez leur donner accès aux sources de votre version.

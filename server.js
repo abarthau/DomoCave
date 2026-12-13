@@ -227,7 +227,8 @@ function dailyBackup() {
 
 /* ---------- Jeedom : température et hygrométrie de la cave (lecture périodique + historique) ---------- */
 const JEE_FILE = path.join(DATA_DIR, 'jeedom.json'), CLIM_FILE = path.join(DATA_DIR, 'climate.json');
-let JEE = { enabled: false, url: '', apikey: '', tempId: '', humId: '', intervalMin: 15, tz: 'Europe/Paris', tMin: 10, tMax: 14, hMin: 60, hMax: 80 };
+let JEE = { enabled: false, provider: 'jeedom', url: '', apikey: '', tempId: '', humId: '', haUrl: '', haToken: '', tempEnt: '', humEnt: '', intervalMin: 15, tz: 'Europe/Paris', tMin: 10, tMax: 14, hMin: 60, hMax: 80,
+  lightOnId: '', lightOffId: '', lightStateId: '', lightEnt: '', lightAutoMin: 0, hvacOnId: '', hvacOffId: '', hvacSetId: '', hvacStateId: '', hvacEnt: '', hvacMin: 8, hvacMax: 25 };   // Jeedom ou Home Assistant : capteurs + commandes (éclairage, clim / chauffage)
 try { Object.assign(JEE, JSON.parse(fs.readFileSync(JEE_FILE, 'utf8'))); } catch {}
 let CLIM = []; try { CLIM = JSON.parse(fs.readFileSync(CLIM_FILE, 'utf8')).points || []; } catch {}   // [[t(ms), température, hygrométrie], …] triés par date
 let jeeErr = '', jeeLastTry = 0, jeeTimer = null;
@@ -235,7 +236,27 @@ const writeAtomic = (file, obj, mode) => { const tmp = file + '.tmp'; fs.writeFi
 const saveJee = () => writeAtomic(JEE_FILE, JEE, 0o600);
 const saveClim = () => writeAtomic(CLIM_FILE, { points: CLIM });
 const jeeBase = () => { let u = String(JEE.url || '').trim().replace(/\/+$/, ''); if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u; return u.replace(/\/core\/api\/jeeApi\.php.*$/, ''); };
-const jeeReady = () => !!(jeeBase() && JEE.apikey && (JEE.tempId || JEE.humId));
+const isHA = () => JEE.provider === 'ha';
+const domoName = () => isHA() ? 'Home Assistant' : 'Jeedom';
+const haBase = () => { let u = String(JEE.haUrl || '').trim().replace(/\/+$/, ''); if (u && !/^https?:\/\//i.test(u)) u = 'http://' + u; return u.replace(/\/api(\/.*)?$/, ''); };
+const domoCreds = () => isHA() ? !!(haBase() && JEE.haToken) : !!(jeeBase() && JEE.apikey);   // adresse + clé / jeton renseignés
+const jeeReady = () => domoCreds() && (isHA() ? !!(JEE.tempEnt || JEE.humEnt) : !!(JEE.tempId || JEE.humId));
+async function haReq(method, apiPath, body) {
+  const r = await fetch(haBase() + apiPath, { method, signal: AbortSignal.timeout(20000), headers: { authorization: 'Bearer ' + JEE.haToken, 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const t = await r.text();
+  if (r.status === 401 || r.status === 403) throw new Error('Home Assistant : jeton refusé (créez un « jeton d\'accès longue durée » dans votre profil Home Assistant)');
+  if (r.status === 404) throw new Error('Home Assistant : entité ou service introuvable (' + apiPath.replace(/^\/api\//, '').slice(0, 60) + ')');
+  if (!r.ok) throw new Error(`Home Assistant : erreur HTTP ${r.status} ${t.replace(/<[^>]+>/g, ' ').trim().slice(0, 100)}`);
+  try { return t ? JSON.parse(t) : null; } catch { throw new Error('Réponse inattendue de Home Assistant (est-ce bien l\'adresse de Home Assistant, avec son port 8123 ?)'); }
+}
+async function haState(entity) { return haReq('GET', '/api/states/' + encodeURIComponent(entity)); }
+async function haRead(entity) {
+  const st = await haState(entity), v = num(st && st.state);
+  if (v === null) throw new Error(`Valeur indisponible pour ${entity} (état « ${String(st && st.state).slice(0, 30)} »)`);
+  return v;
+}
+const readSensor = kind => isHA() ? haRead(JEE[kind + 'Ent']) : jeeRead(JEE[kind + 'Id']);
+const hasSensor = kind => isHA() ? !!JEE[kind + 'Ent'] : !!JEE[kind + 'Id'];
 async function jeeRpc(method, params) {
   const r = await fetch(jeeBase() + '/core/api/jeeApi.php', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: String(Date.now()), method, params: { apikey: JEE.apikey, ...params } }) });
   const t = await r.text(); let j; try { j = JSON.parse(t); } catch { throw new Error(`Réponse inattendue de Jeedom (HTTP ${r.status}) : ${t.replace(/<[^>]+>/g, ' ').trim().slice(0, 120)}`); }
@@ -253,21 +274,21 @@ async function jeeRead(id) {
 async function jeePoll(force) {
   if (!jeeReady() || (!JEE.enabled && !force)) return null;
   jeeLastTry = Date.now(); let temp = null, hum = null; const errs = [];
-  if (JEE.tempId) try { temp = await jeeRead(JEE.tempId); } catch (e) { errs.push('température : ' + errMsg(e, 'Jeedom')); }
-  if (JEE.humId) try { hum = await jeeRead(JEE.humId); } catch (e) { errs.push('hygrométrie : ' + errMsg(e, 'Jeedom')); }
+  if (hasSensor('temp')) try { temp = await readSensor('temp'); } catch (e) { errs.push('température : ' + errMsg(e, domoName())); }
+  if (hasSensor('hum')) try { hum = await readSensor('hum'); } catch (e) { errs.push('hygrométrie : ' + errMsg(e, domoName())); }
   const msg = errs.join(' · ');
-  if (msg !== jeeErr) { if (msg) log('warn', 'Jeedom : ' + msg); else log('info', 'Jeedom : lecture rétablie'); }
+  if (msg !== jeeErr) { if (msg) log('warn', domoName() + ' : ' + msg); else log('info', domoName() + ' : lecture rétablie'); }
   jeeErr = msg;
   if (temp === null && hum === null) return null;
   CLIM.push([Date.now(), temp, hum]);
   const cut = Date.now() - 400 * 864e5; if (CLIM[0] && CLIM[0][0] < cut) CLIM = CLIM.filter(p => p[0] >= cut);
-  saveClim(); log('debug', `Jeedom : ${temp} °C, ${hum} %`); return { t: Date.now(), temp, hum };
+  saveClim(); log('debug', `${domoName()} : ${temp} °C, ${hum} %`); return { t: Date.now(), temp, hum };
 }
 function jeeSchedule() {
   clearInterval(jeeTimer); jeeTimer = null;
   if (!JEE.enabled || !jeeReady()) return;
-  jeeTimer = setInterval(() => jeePoll().catch(e => log('warn', 'Jeedom : ' + errMsg(e, 'Jeedom'))), Math.max(1, +JEE.intervalMin || 15) * 60e3); jeeTimer.unref();
-  jeePoll().catch(e => log('warn', 'Jeedom : ' + errMsg(e, 'Jeedom')));
+  jeeTimer = setInterval(() => jeePoll().catch(e => log('warn', domoName() + ' : ' + errMsg(e, domoName()))), Math.max(1, +JEE.intervalMin || 15) * 60e3); jeeTimer.unref();
+  jeePoll().catch(e => log('warn', domoName() + ' : ' + errMsg(e, domoName())));
 }
 // heure « murale » d'un fuseau (celui de Jeedom) <-> millisecondes
 const tzParts = (ms, tz) => Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(ms)).map(p => [p.type, p.value]));
@@ -275,18 +296,75 @@ const fmtTz = (ms, tz) => { const p = tzParts(ms, tz); return `${p.year}-${p.mon
 const parseTz = (str, tz) => { const m = String(str).match(/(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d):?(\d\d)?/); if (!m) return NaN; const asUtc = Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)); const p = tzParts(asUtc, tz), back = Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second); return asUtc - (back - asUtc); };
 async function jeeImport(days) {
   const end = Date.now(), start = end - days * 864e5, buckets = new Map(), H = 3600e3;
-  for (const [idx, id] of [[1, JEE.tempId], [2, JEE.humId]]) {
+  for (const [idx, id] of isHA() ? [[1, JEE.tempEnt], [2, JEE.humEnt]] : [[1, JEE.tempId], [2, JEE.humId]]) {
     if (!id) continue;
-    const res = await jeeRpc('cmd::getHistory', { id: +id, startTime: fmtTz(start, JEE.tz), endTime: fmtTz(end, JEE.tz) });
-    const rows = Array.isArray(res) ? res : Object.values(res || {});
+    let rows;
+    if (isHA()) { const res = await haReq('GET', `/api/history/period/${encodeURIComponent(new Date(start).toISOString())}?filter_entity_id=${encodeURIComponent(id)}&end_time=${encodeURIComponent(new Date(end).toISOString())}&minimal_response&no_attributes`); rows = (Array.isArray(res) && Array.isArray(res[0]) ? res[0] : []).map(r => ({ datetime: r.last_changed || r.last_updated, value: r.state, ms: Date.parse(r.last_changed || r.last_updated) })); }
+    else { const res = await jeeRpc('cmd::getHistory', { id: +id, startTime: fmtTz(start, JEE.tz), endTime: fmtTz(end, JEE.tz) }); rows = Array.isArray(res) ? res : Object.values(res || {}); }
     for (const r of rows) {
-      const t = parseTz(r.datetime ?? r[0], JEE.tz), v = num(r.value ?? r[1]); if (!Number.isFinite(t) || v === null) continue;
+      const t = r.ms !== undefined ? r.ms : parseTz(r.datetime ?? r[0], JEE.tz), v = num(r.value ?? r[1]); if (!Number.isFinite(t) || v === null) continue;
       const k = Math.floor(t / H) * H + H / 2, b = buckets.get(k) || { s: [0, 0, 0], n: [0, 0, 0] }; b.s[idx] += v; b.n[idx]++; buckets.set(k, b);
     }
   }
   const have = new Set(CLIM.map(p => Math.floor(p[0] / H))); let added = 0;
   for (const [k, b] of buckets) { if (have.has(Math.floor(k / H))) continue; CLIM.push([k, b.n[1] ? +(b.s[1] / b.n[1]).toFixed(2) : null, b.n[2] ? +(b.s[2] / b.n[2]).toFixed(1) : null]); added++; }
-  CLIM.sort((a, b) => a[0] - b[0]); saveClim(); log('info', `Jeedom : historique importé (${added} point(s) horaires sur ${days} jour(s))`); return { added, hours: buckets.size };
+  CLIM.sort((a, b) => a[0] - b[0]); saveClim(); log('info', `${domoName()} : historique importé (${added} point(s) horaires sur ${days} jour(s))`); return { added, hours: buckets.size };
+}
+/* ---------- Commandes de la cave : éclairage, climatisation / chauffage (via Jeedom ou Home Assistant) ---------- */
+const jeeExec = (id, options) => jeeRpc('cmd::execCmd', options ? { id: +id, options } : { id: +id });
+const haCall = (domain, service, data) => haReq('POST', `/api/services/${domain}/${service}`, data);
+const ctlAvail = () => domoCreds() ? { light: isHA() ? !!JEE.lightEnt : !!JEE.lightOnId, hvac: isHA() ? !!JEE.hvacEnt : !!(JEE.hvacOnId || JEE.hvacOffId || JEE.hvacSetId) } : { light: false, hvac: false };
+let lightTimer = null;
+async function caveControlView() {
+  const av = ctlAvail(), out = { provider: JEE.provider, name: domoName(), light: { available: av.light }, hvac: { available: av.hvac }, errors: [] };
+  if (av.light) {
+    out.light.canOff = isHA() ? true : !!JEE.lightOffId; out.light.autoMin = JEE.lightAutoMin || 0; out.light.state = null;
+    try {
+      if (isHA()) { const st = await haState(JEE.lightEnt); out.light.state = st && st.state === 'on' ? 'on' : st && st.state === 'off' ? 'off' : null; }
+      else if (JEE.lightStateId) { const v = await jeeRead(JEE.lightStateId); out.light.state = v > 0 ? 'on' : 'off'; }
+    } catch (e) { out.errors.push('éclairage : ' + errMsg(e, domoName())); }
+  }
+  if (av.hvac) {
+    Object.assign(out.hvac, { min: JEE.hvacMin, max: JEE.hvacMax, step: 0.5, mode: null, setpoint: null, current: null, modes: [], canSetpoint: isHA() ? true : !!JEE.hvacSetId, canPower: isHA() ? true : !!(JEE.hvacOnId || JEE.hvacOffId), canOn: isHA() ? true : !!JEE.hvacOnId, canOff: isHA() ? true : !!JEE.hvacOffId });
+    try {
+      if (isHA()) {
+        const st = await haState(JEE.hvacEnt), a = (st && st.attributes) || {};
+        out.hvac.mode = st ? String(st.state) : null; out.hvac.setpoint = num(a.temperature); out.hvac.current = num(a.current_temperature);
+        out.hvac.modes = Array.isArray(a.hvac_modes) ? a.hvac_modes.map(String).slice(0, 12) : [];
+        if (num(a.min_temp) !== null) out.hvac.min = Math.max(JEE.hvacMin, num(a.min_temp)); if (num(a.max_temp) !== null) out.hvac.max = Math.min(JEE.hvacMax, num(a.max_temp)); if (num(a.target_temp_step)) out.hvac.step = num(a.target_temp_step);
+        if (out.hvac.min > out.hvac.max) { out.hvac.min = JEE.hvacMin; out.hvac.max = JEE.hvacMax; }
+      } else if (JEE.hvacStateId) out.hvac.setpoint = await jeeRead(JEE.hvacStateId);
+    } catch (e) { out.errors.push('clim / chauffage : ' + errMsg(e, domoName())); }
+  }
+  return out;
+}
+async function caveLight(on) {
+  if (!ctlAvail().light) throw new Error("L'éclairage n'est pas configuré (Configuration > Domotique).");
+  if (isHA()) await haCall('homeassistant', on ? 'turn_on' : 'turn_off', { entity_id: JEE.lightEnt });
+  else { const id = on ? JEE.lightOnId : JEE.lightOffId; if (!id) throw new Error("Aucune commande d'extinction n'est configurée."); await jeeExec(id); }
+  clearTimeout(lightTimer); lightTimer = null;
+  if (on && JEE.lightAutoMin > 0 && (isHA() || JEE.lightOffId)) { lightTimer = setTimeout(() => caveLight(false).catch(e => log('warn', 'Extinction automatique de la cave : ' + errMsg(e, domoName()))), JEE.lightAutoMin * 60e3); lightTimer.unref(); }
+  log('info', `Éclairage de la cave : ${on ? 'allumé' : 'éteint'} (${domoName()})`);
+}
+async function caveHvac(b) {
+  const av = ctlAvail(); if (!av.hvac) throw new Error("La clim / le chauffage n'est pas configuré (Configuration > Domotique).");
+  const did = [];
+  if (b.mode !== undefined) {
+    const m = String(b.mode).toLowerCase();
+    if (isHA()) { if (!/^[a-z_]{2,20}$/.test(m)) throw new Error('Mode invalide'); await haCall('climate', 'set_hvac_mode', { entity_id: JEE.hvacEnt, hvac_mode: m }); }
+    else if (m === 'off') { if (!JEE.hvacOffId) throw new Error("Aucune commande d'arrêt n'est configurée."); await jeeExec(JEE.hvacOffId); }
+    else if (m === 'on') { if (!JEE.hvacOnId) throw new Error("Aucune commande de marche n'est configurée."); await jeeExec(JEE.hvacOnId); }
+    else throw new Error('Mode invalide');
+    did.push('mode ' + m);
+  }
+  if (b.setpoint !== undefined) {
+    const t = num(b.setpoint); if (t === null || t < JEE.hvacMin || t > JEE.hvacMax) throw new Error(`Consigne hors limites (${JEE.hvacMin} à ${JEE.hvacMax} °C, réglable dans Configuration > Climat).`);
+    if (isHA()) await haCall('climate', 'set_temperature', { entity_id: JEE.hvacEnt, temperature: t });
+    else { if (!JEE.hvacSetId) throw new Error("Aucune commande de consigne n'est configurée."); await jeeExec(JEE.hvacSetId, { slider: t }); }
+    did.push('consigne ' + t + ' °C');
+  }
+  if (!did.length) throw new Error('Rien à faire : précisez un mode ou une consigne.');
+  log('info', `Clim / chauffage de la cave : ${did.join(', ')} (${domoName()})`);
 }
 function climateView(days) {
   const from = Date.now() - days * 864e5, pts = CLIM.filter(p => p[0] >= from), step = Math.max(1, Math.ceil((days * 864e5) / 300));
@@ -294,7 +372,7 @@ function climateView(days) {
   const series = out.map(c => [Math.round(c.t / c.n), c.c[0] ? +(c.a[0] / c.c[0]).toFixed(1) : null, c.c[1] ? +(c.a[1] / c.c[1]).toFixed(0) : null]);
   const st = i => { const v = pts.map(p => p[i]).filter(x => x !== null); return v.length ? { min: Math.min(...v), max: Math.max(...v), avg: +(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) } : null; };
   const last = CLIM[CLIM.length - 1] || null;
-  return { configured: jeeReady(), enabled: !!JEE.enabled, intervalMin: JEE.intervalMin, error: jeeErr, last: last && { t: last[0], temp: last[1], hum: last[2] }, series, stats: { temp: st(1), hum: st(2) }, th: { tMin: JEE.tMin, tMax: JEE.tMax, hMin: JEE.hMin, hMax: JEE.hMax }, total: CLIM.length };
+  return { configured: jeeReady(), provider: JEE.provider, name: domoName(), enabled: !!JEE.enabled, intervalMin: JEE.intervalMin, error: jeeErr, last: last && { t: last[0], temp: last[1], hum: last[2] }, series, stats: { temp: st(1), hum: st(2) }, th: { tMin: JEE.tMin, tMax: JEE.tMax, hMin: JEE.hMin, hMax: JEE.hMax }, total: CLIM.length };
 }
 
 
@@ -309,7 +387,7 @@ const geminiModel = () => AI.geminiModel || process.env.GEMINI_MODEL || 'gemini-
 const claudeModel = () => AI.claudeModel || process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 
 /* ---------- Helpers API ---------- */
-const FIELDS = ['barcode', 'name', 'producer', 'vintage', 'color', 'region', 'appellation', 'grape', 'country', 'volume', 'image', 'notes', 'price', 'priceMin', 'priceMax', 'rating', 'pairings', 'tasting', 'window', 'temp', 'infoSources', 'alcohol'];
+const FIELDS = ['barcode', 'name', 'producer', 'vintage', 'color', 'region', 'appellation', 'grape', 'country', 'volume', 'image', 'notes', 'price', 'priceMin', 'priceMax', 'rating', 'pairings', 'tasting', 'window', 'temp', 'aeration', 'infoSources', 'alcohol'];
 const readBody = req => new Promise((ok, ko) => {
   let s = ''; req.on('data', c => { s += c; if (s.length > 20e6) { req.destroy(); ko(new Error('Requête trop volumineuse')); } });
   req.on('end', () => { try { ok(s ? JSON.parse(s) : {}); } catch (e) { ko(e); } });
@@ -411,6 +489,7 @@ const RDESC = {
   tasting: '"tasting" (description de dégustation en 1 ou 2 phrases)',
   window: '"window" (période de garde, ex. "2025–2040")',
   temp: '"temp" (température de service, ex. "16–18 °C")',
+  aeration: '"aeration" (temps d\'aération ou de carafage conseillé, ex. "30 min", "1 à 2 h", "inutile" ; vide si tu ne sais pas)',
   alcohol: '"alcohol" (degré d\'alcool en % vol, ex. "13,5")',
   producer: '"producer"', region: '"region" (région viticole, ex. "Loire", "Bordeaux", "Languedoc")', appellation: '"appellation" (appellation d\'origine, ex. "Chinon", "Pauillac", "IGP Pays d\'Oc", "Vin de France")', grape: '"grape" (cépages)', country: '"country"',
   color: '"color" (rouge, blanc, rosé ou effervescent)', volume: '"volume" (ex. "75 cl")'
@@ -590,7 +669,7 @@ function checkSlot(rackId, row, col, exceptId) {
 const clamp = v => Math.max(1, Math.min(30, parseInt(v) || 1));
 
 const STARTED = Date.now();
-let APP_VERSION = '0.1'; try { APP_VERSION = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || APP_VERSION).replace(/\.0$/, ''); } catch {}   // numéro de version : celui de package.json
+let APP_VERSION = '0.1.0'; try { APP_VERSION = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || APP_VERSION); } catch {}   // numéro de version : celui de package.json
 // fichiers surveillés pour le bandeau « mise à jour disponible » : server.js + tout le dossier public (détecté à chaque appel, donc les nouveaux fichiers sont inclus sans rien lister)
 const watchedFiles = () => { const out = ['server.js']; try { for (const f of fs.readdirSync(path.join(__dirname, 'public'))) if (/\.(js|css|html|svg)$/i.test(f)) out.push('public/' + f); } catch {} return out; };
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
@@ -602,19 +681,19 @@ try { Object.assign(SMB, JSON.parse(fs.readFileSync(SMB_FILE, 'utf8'))); } catch
 const saveSmb = () => writeAtomic(SMB_FILE, SMB, 0o600);
 let smbBusy = false;
 const SMB_ERRS = [
-  [/NT_STATUS_LOGON_FAILURE|NT_STATUS_WRONG_PASSWORD|NT_STATUS_NO_SUCH_USER/, 'identifiant ou mot de passe refusé par le NAS'],
-  [/NT_STATUS_ACCOUNT_DISABLED|NT_STATUS_ACCOUNT_LOCKED_OUT|NT_STATUS_PASSWORD_EXPIRED/, 'compte désactivé, verrouillé ou mot de passe expiré sur le NAS'],
+  [/NT_STATUS_LOGON_FAILURE|NT_STATUS_WRONG_PASSWORD|NT_STATUS_NO_SUCH_USER/, 'identifiant ou mot de passe refusé par le serveur de fichiers'],
+  [/NT_STATUS_ACCOUNT_DISABLED|NT_STATUS_ACCOUNT_LOCKED_OUT|NT_STATUS_PASSWORD_EXPIRED/, 'compte désactivé, verrouillé ou mot de passe expiré sur le serveur de fichiers'],
   [/NT_STATUS_ACCESS_DENIED/, "accès refusé : ce compte n'a pas le droit d'écrire dans ce partage ou ce dossier"],
   [/NT_STATUS_BAD_NETWORK_NAME/, 'partage introuvable : saisissez le nom du dossier partagé, pas son chemin sur le disque'],
   [/NT_STATUS_OBJECT_PATH_NOT_FOUND|NT_STATUS_OBJECT_NAME_NOT_FOUND/, 'sous-dossier introuvable dans le partage'],
   [/NT_STATUS_DISK_FULL|NT_STATUS_QUOTA_EXCEEDED/, 'plus de place sur le partage'],
-  [/NT_STATUS_HOST_UNREACHABLE|NT_STATUS_NETWORK_UNREACHABLE|NT_STATUS_IO_TIMEOUT|NT_STATUS_CONNECTION_REFUSED|NT_STATUS_CONNECTION_DISCONNECTED/, "NAS injoignable : vérifiez l'adresse, que le NAS est allumé et que le service SMB (port 445) est activé"],
+  [/NT_STATUS_HOST_UNREACHABLE|NT_STATUS_NETWORK_UNREACHABLE|NT_STATUS_IO_TIMEOUT|NT_STATUS_CONNECTION_REFUSED|NT_STATUS_CONNECTION_DISCONNECTED/, "Serveur de fichiers injoignable : vérifiez l'adresse, que le serveur est allumé et que le service SMB (port 445) est activé"],
   [/protocol negotiation failed|NT_STATUS_INVALID_NETWORK_RESPONSE|NT_STATUS_PROTOCOL_UNREACHABLE|NT_STATUS_NOT_SUPPORTED/, 'versions SMB incompatibles : essayez une autre « Version SMB »'],
-  [/NT_STATUS_BAD_NETWORK_PATH|NT_STATUS_UNSUCCESSFUL|Unable to connect|Connection to .* failed/, "connexion impossible : adresse introuvable ou service SMB inaccessible (essayez l'adresse IP du NAS)"],
+  [/NT_STATUS_BAD_NETWORK_PATH|NT_STATUS_UNSUCCESSFUL|Unable to connect|Connection to .* failed/, "connexion impossible : adresse introuvable ou service SMB inaccessible (essayez l'adresse IP du serveur de fichiers)"],
 ];
 function smbErrText(r) {
   if (r.enoent) return "le client Samba (smbclient) n'est pas installé sur ce serveur";
-  if (r.timeout) return 'délai dépassé : le NAS ne répond pas';
+  if (r.timeout) return 'délai dépassé : le serveur de fichiers ne répond pas';
   const out = String(r.out || ''), code = (out.match(/NT_STATUS_[A-Z0-9_]+/) || [''])[0];
   for (const [re, msg] of SMB_ERRS) if (re.test(out)) return msg + (code ? ` (${code})` : '');
   return (code || out.trim().split('\n').pop() || 'erreur inconnue').slice(0, 200);
@@ -651,7 +730,7 @@ async function smbCheckDir(cfg, tag) {
   const r = await smbRun(cfg, `cd "${cfg.dir}"`, 30000, tag + ' : dossier');
   if (r.ok) return null;
   if (r.enoent || r.timeout || !/NT_STATUS_(OBJECT_NAME_NOT_FOUND|OBJECT_PATH_NOT_FOUND|NO_SUCH_FILE|NOT_A_DIRECTORY)/.test(r.out || '')) return smbErrText(r);
-  return `le dossier de destination « ${cfg.dir} » n'existe pas dans le partage « ${cfg.share} » (créez-le sur le NAS, ou videz le champ pour utiliser la racine du partage)`;
+  return `le dossier de destination « ${cfg.dir} » n'existe pas dans le partage « ${cfg.share} » (créez-le sur le serveur de fichiers, ou videz le champ pour utiliser la racine du partage)`;
 }
 async function smbPrune(cfg) {
   if (!(cfg.keep > 0)) return 0;
@@ -662,7 +741,7 @@ async function smbPrune(cfg) {
   log('info', `Samba nettoyage : ${old.length} ancienne(s) copie(s) à supprimer (conservées : ${cfg.keep})`, { supprimées: old });
   const d = await smbRun(cfg, old.map(n => `del "${smbDirPath(cfg)}${n}"`).join('; '), 30000, 'nettoyage : suppression'); return d.ok ? old.length : 0;
 }
-/* Copie chiffrée (AES-256-GCM, clé dérivée de la phrase par scrypt) : le fichier posé sur le NAS est illisible sans la phrase. Format : { app, version, enc, salt, iv, tag, ct } en base64. */
+/* Copie chiffrée (AES-256-GCM, clé dérivée de la phrase par scrypt) : le fichier posé sur le serveur de fichiers est illisible sans la phrase. Format : { app, version, enc, salt, iv, tag, ct } en base64. */
 function encryptBackup(obj, phrase) {
   const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.scryptSync(String(phrase), salt, 32), c = crypto.createCipheriv('aes-256-gcm', key, iv);
   const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
@@ -702,7 +781,7 @@ async function smbAuto() {          // chaque jour, une copie part sur le partag
 /* Nettoyage strict des champs : ils finissent dans la ligne de commande de smbclient (jamais dans un shell) */
 function smbClean(b, base) {
   const c = { ...base }, bad = m => ({ err: m });
-  if (b.host !== undefined) { c.host = String(b.host).trim().replace(/^\\\\|^\/\//, ''); if (c.host && !/^[A-Za-z0-9._-]{1,253}$/.test(c.host)) return bad("Adresse du NAS invalide (nom ou adresse IP, sans « \\\\ » ni « / »)"); }
+  if (b.host !== undefined) { c.host = String(b.host).trim().replace(/^\\\\|^\/\//, ''); if (c.host && !/^[A-Za-z0-9._-]{1,253}$/.test(c.host)) return bad("Adresse du serveur de fichiers invalide (nom ou adresse IP, sans « \\\\ » ni « / »)"); }
   if (b.port !== undefined) { const n = Math.round(+b.port); if (!(n >= 1 && n <= 65535)) return bad('Port invalide (445 par défaut)'); c.port = n; }
   if (b.share !== undefined) { c.share = String(b.share).trim().replace(/^[\\/]+|[\\/]+$/g, ''); if (c.share && !/^[\p{L}\p{N} ._$-]{1,80}$/u.test(c.share)) return bad('Nom du partage invalide (le nom du dossier partagé, sans « / »)'); }
   if (b.dir !== undefined) { const segs = String(b.dir).split(/[\\/]+/).map(s => s.trim()).filter(Boolean); if (segs.some(s => s === '..' || !/^[\p{L}\p{N} ._()-]{1,60}$/u.test(s))) return bad('Sous-dossier invalide (lettres, chiffres, espaces, . _ - ( ) ; séparez par « / »)'); c.dir = segs.join('/'); }
@@ -907,10 +986,19 @@ http.createServer(async (req, res) => {
       let m;
       if (p === '/api/state') return send(200, db);
       if (p === '/api/snapshot' && req.method === 'POST') { const f = snapshot(body.label || 'auto', 20); return send(200, { ok: true, file: 'sauvegardes/' + f }); }   // avant une opération en masse
-      if (p === '/api/jeedom' && req.method === 'GET') { const { apikey, ...o } = JEE; return send(200, { ...o, hasKey: !!apikey, error: jeeErr, lastTry: jeeLastTry, points: CLIM.length }); }
+      if (p === '/api/jeedom' && req.method === 'GET') { const { apikey, haToken, ...o } = JEE; return send(200, { ...o, hasKey: !!apikey, hasToken: !!haToken, error: jeeErr, lastTry: jeeLastTry, points: CLIM.length }); }
       if (p === '/api/jeedom' && req.method === 'POST') {
         const idv = v => String(v ?? '').replace(/\D/g, '').slice(0, 9), rng = (v, d, lo, hi) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
         if (body.url !== undefined) { const u = String(body.url).trim().slice(0, 200); if (u && !/^(https?:\/\/)?[A-Za-z0-9._-]+(:\d{1,5})?(\/[^\s?#]*)?$/i.test(u)) return send(400, { error: 'Adresse de Jeedom invalide : http://adresse:port (http ou https uniquement).' }); JEE.url = u; }
+        if (body.provider !== undefined) { if (!['jeedom', 'ha'].includes(body.provider)) return send(400, { error: 'Système inconnu (jeedom ou ha).' }); JEE.provider = body.provider; }
+        if (body.haUrl !== undefined) { const u = String(body.haUrl).trim().slice(0, 200); if (u && !/^(https?:\/\/)?[A-Za-z0-9._-]+(:\d{1,5})?(\/[^\s?#]*)?$/i.test(u)) return send(400, { error: 'Adresse de Home Assistant invalide : http://adresse:8123 (http ou https uniquement).' }); JEE.haUrl = u; }
+        if (typeof body.haToken === 'string' && body.haToken.trim()) { const t = body.haToken.trim(); if (!/^[A-Za-z0-9._-]{20,2000}$/.test(t)) return send(400, { error: 'Jeton Home Assistant invalide (jeton d\'accès longue durée, sans espace).' }); JEE.haToken = t; }
+        if (body.clearToken) JEE.haToken = '';
+        for (const k of ['tempEnt', 'humEnt', 'lightEnt', 'hvacEnt']) if (body[k] !== undefined) { const v = String(body[k]).trim().toLowerCase(); if (v && !/^[a-z_]+\.[a-z0-9_]+$/.test(v)) return send(400, { error: 'Entité Home Assistant invalide : forme domaine.nom (ex. sensor.cave_temperature).' }); JEE[k] = v; }
+        for (const k of ['lightOnId', 'lightOffId', 'lightStateId', 'hvacOnId', 'hvacOffId', 'hvacSetId', 'hvacStateId']) if (body[k] !== undefined) JEE[k] = idv(body[k]);
+        if (body.lightAutoMin !== undefined) JEE.lightAutoMin = Math.round(rng(body.lightAutoMin, 0, 0, 720));
+        for (const k of ['hvacMin', 'hvacMax']) if (body[k] !== undefined) JEE[k] = rng(body[k], JEE[k], 0, 40);
+        if (JEE.hvacMin > JEE.hvacMax) [JEE.hvacMin, JEE.hvacMax] = [JEE.hvacMax, JEE.hvacMin];
         if (typeof body.apikey === 'string' && body.apikey.trim()) JEE.apikey = body.apikey.trim().slice(0, 200);
         if (body.clearKey) JEE.apikey = '';
         if (body.tempId !== undefined) JEE.tempId = idv(body.tempId);
@@ -919,23 +1007,33 @@ http.createServer(async (req, res) => {
         if (body.intervalMin !== undefined) JEE.intervalMin = Math.round(rng(body.intervalMin, 15, 1, 1440));
         if (body.tz !== undefined) { try { new Intl.DateTimeFormat('fr', { timeZone: String(body.tz) }); JEE.tz = String(body.tz); } catch { return send(400, { error: 'Fuseau horaire inconnu (exemple : Europe/Paris)' }); } }
         for (const k of ['tMin', 'tMax', 'hMin', 'hMax']) if (body[k] !== undefined) JEE[k] = rng(body[k], JEE[k], -20, 100);
-        saveJee(); jeeSchedule(); log('info', 'Configuration Jeedom modifiée', { enabled: JEE.enabled, url: jeeBase(), tempId: JEE.tempId, humId: JEE.humId, intervalMin: JEE.intervalMin });
-        const { apikey, ...o } = JEE; return send(200, { ...o, hasKey: !!apikey });
+        saveJee(); jeeSchedule(); log('info', 'Configuration domotique modifiée', { provider: JEE.provider, enabled: JEE.enabled, url: isHA() ? haBase() : jeeBase(), intervalMin: JEE.intervalMin });
+        const { apikey, haToken, ...o } = JEE; return send(200, { ...o, hasKey: !!apikey, hasToken: !!haToken });
       }
       if (p === '/api/jeedom/test' && req.method === 'POST') {
-        if (!jeeReady()) return send(400, { error: "Renseignez l'adresse, la clé API et au moins un identifiant de commande, puis enregistrez." });
-        const r = { temp: null, hum: null, errors: [] };
-        if (JEE.tempId) try { r.temp = await jeeRead(JEE.tempId); } catch (e) { r.errors.push('Température : ' + errMsg(e, 'Jeedom')); }
-        if (JEE.humId) try { r.hum = await jeeRead(JEE.humId); } catch (e) { r.errors.push('Hygrométrie : ' + errMsg(e, 'Jeedom')); }
-        log(r.errors.length ? 'warn' : 'info', 'Test Jeedom : ' + (r.errors.join(' · ') || `${r.temp} °C, ${r.hum} %`)); return send(200, r);
+        if (!jeeReady()) return send(400, { error: isHA() ? "Renseignez l'adresse, le jeton et au moins une entité (température ou hygrométrie), puis enregistrez." : "Renseignez l'adresse, la clé API et au moins un identifiant de commande, puis enregistrez." });
+        const r = { temp: null, hum: null, errors: [], name: domoName() };
+        if (hasSensor('temp')) try { r.temp = await readSensor('temp'); } catch (e) { r.errors.push('Température : ' + errMsg(e, domoName())); }
+        if (hasSensor('hum')) try { r.hum = await readSensor('hum'); } catch (e) { r.errors.push('Hygrométrie : ' + errMsg(e, domoName())); }
+        log(r.errors.length ? 'warn' : 'info', 'Test ' + domoName() + ' : ' + (r.errors.join(' · ') || `${r.temp} °C, ${r.hum} %`)); return send(200, r);
       }
       if (p === '/api/jeedom/refresh' && req.method === 'POST') {
-        if (!jeeReady()) return send(400, { error: 'Jeedom n\'est pas configuré.' });
+        if (!jeeReady()) return send(400, { error: domoName() + ' n\'est pas configuré.' });
         const r = await jeePoll(true); return send(r ? 200 : 502, r ? r : { error: jeeErr || 'Aucune valeur reçue' });
       }
       if (p === '/api/jeedom/import' && req.method === 'POST') {
-        if (!jeeReady()) return send(400, { error: 'Jeedom n\'est pas configuré.' });
-        try { return send(200, await jeeImport(Math.min(365, Math.max(1, Math.round(+body.days || 30))))); } catch (e) { log('warn', 'Import historique Jeedom : ' + errMsg(e, 'Jeedom')); return send(502, { error: errMsg(e, 'Jeedom') }); }
+        if (!jeeReady()) return send(400, { error: domoName() + ' n\'est pas configuré.' });
+        try { return send(200, await jeeImport(Math.min(365, Math.max(1, Math.round(+body.days || 30))))); } catch (e) { log('warn', 'Import historique ' + domoName() + ' : ' + errMsg(e, domoName())); return send(502, { error: errMsg(e, domoName()) }); }
+      }
+      if (p === '/api/cave/control' && req.method === 'GET') return send(200, await caveControlView());
+      if (p === '/api/cave/light' && req.method === 'POST') {
+        if (body.action !== 'on' && body.action !== 'off') return send(400, { error: "Action inconnue (on ou off)." });
+        try { await caveLight(body.action === 'on'); } catch (e) { log('warn', 'Éclairage de la cave : ' + errMsg(e, domoName())); return send(502, { error: errMsg(e, domoName()) }); }
+        return send(200, await caveControlView());
+      }
+      if (p === '/api/cave/hvac' && req.method === 'POST') {
+        try { await caveHvac(body); } catch (e) { log('warn', 'Clim / chauffage de la cave : ' + errMsg(e, domoName())); return send(502, { error: errMsg(e, domoName()) }); }
+        return send(200, await caveControlView());
       }
       if (p === '/api/climate' && req.method === 'GET') return send(200, climateView(Math.min(365, Math.max(1, +new URL(req.url, 'http://x').searchParams.get('days') || 7))));
       if (p === '/api/ai' && req.method === 'GET') {
@@ -1009,7 +1107,7 @@ http.createServer(async (req, res) => {
       if (p === '/api/smb/test' && req.method === 'POST') {
         const r = smbClean(body, SMB); if (r.err) { log('warn', 'Test Samba refusé : ' + r.err); return send(400, { error: r.err }); } const cfg = r.cfg, steps = [];
         log('info', 'Test Samba : début', { host: cfg.host, port: cfg.port, share: cfg.share, dir: cfg.dir, user: cfg.user || '(invité)', domain: cfg.domain, proto: cfg.proto || 'auto', motDePasse: cfg.pass ? 'défini' : 'vide' });
-        if (!smbReady(cfg)) return send(400, { error: "Renseignez au moins l'adresse du NAS et le nom du partage." });
+        if (!smbReady(cfg)) return send(400, { error: "Renseignez au moins l'adresse du serveur de fichiers et le nom du partage." });
         const fin = (ok, extra) => { log(ok ? 'info' : 'warn', 'Test Samba : ' + (ok ? 'RÉUSSI' : 'ÉCHEC') + ' — ' + steps.map(x => (x.ok ? '✔ ' : '✖ ') + x.label + ' : ' + x.detail).join(' | ')); return send(200, { ok, steps, destination: smbShown(cfg, ''), ...extra }); };
         const v = await smbVersion();
         if (!v) { steps.push({ ok: false, label: 'Client Samba (smbclient)', detail: 'non installé sur ce serveur' }); return fin(false, { canInstall: (await smbPublic()).canInstall }); }
@@ -1378,7 +1476,7 @@ http.createServer(async (req, res) => {
           // fiche détaillée (au clic sur un vin) : tout sauf le prix, le code-barres et l'emplacement — liste blanche explicite
           const pick = (...ks) => Object.fromEntries(ks.map(k => [k, String(b[k] ?? '').trim()]).filter(([, v]) => v));
           const sh = cfg.show;
-          w.d = { ...pick('name', 'color', 'vintage', 'producer', 'appellation', 'region', 'country', 'grape', 'volume', 'alcohol', 'pairings', 'temp') };
+          w.d = { ...pick('name', 'color', 'vintage', 'producer', 'appellation', 'region', 'country', 'grape', 'volume', 'alcohol', 'pairings', 'temp', 'aeration') };
           if (w.price) w.d.price = w.price;
           if (cfg.opts.notes) Object.assign(w.d, pick('notes'));   // notes perso : jamais dans la fiche si l'option est décochée
           { const sp = splitRating(b.rating); if (sh.score && sp.score) w.d.score = sp.score; if (sh.rating && sp.avis) w.d.rating = sp.avis; }
