@@ -1,0 +1,27 @@
+# © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0.
+# Lancement le plus simple (Docker ou Docker Compose) :
+#   1. remplacez OWNER par le compte GitHub qui publie l'image ;
+#   2. docker compose up -d      (ou, pour construire l'image vous-même : docker compose up -d --build)
+# Puis ouvrez http://adresse-de-la-machine:3000
+services:
+  domocave:
+    image: ghcr.io/OWNER/domocave:latest
+    build: .
+    container_name: domocave
+    restart: unless-stopped
+    ports:
+      - "3000:3000"                       # changez le nombre de gauche si le port 3000 est pris (ex. "3010:3000")
+    environment:
+      TZ: "Europe/Paris"
+      CAVE_PASSWORD: "${CAVE_PASSWORD:-}"            # recommandé : un mot de passe (ou à définir dans Configuration > Profil et sécurité)
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"          # facultatif : recherche de fiche (clé gratuite Google AI Studio)
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"    # facultatif
+    volumes:
+      - domocave-data:/data               # vos données : à sauvegarder (ou remplacez par un dossier : ./data:/data, droits pour l'utilisateur 1000)
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: 200
+    mem_limit: 512m
+volumes:
+  domocave-data:

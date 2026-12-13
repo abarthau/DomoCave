@@ -1,0 +1,28 @@
+# © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0.
+# Pile (stack) pour Portainer : Stacks > Add stack > Web editor > collez ce fichier > Deploy the stack.
+# Remplacez OWNER par le compte GitHub qui publie l'image (ghcr.io/OWNER/domocave).
+# Variables facultatives à renseigner dans « Environment variables » de la pile : CAVE_PASSWORD, GEMINI_API_KEY, ANTHROPIC_API_KEY.
+services:
+  domocave:
+    image: ghcr.io/OWNER/domocave:latest
+    container_name: domocave
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      TZ: "Europe/Paris"
+      CAVE_PASSWORD: "${CAVE_PASSWORD:-}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+    volumes:
+      - domocave-data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: 200
+    mem_limit: 512m
+volumes:
+  domocave-data:
+# NAS Synology : pour garder les données dans un dossier visible, remplacez le volume par
+#   - /volume1/docker/domocave/data:/data
+# et donnez-en les droits à l'utilisateur 1000 (ou ajoutez « user: "UID:GID" » au service).

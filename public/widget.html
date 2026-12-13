@@ -1,0 +1,180 @@
+<!doctype html>
+<!-- © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0. -->
+<!-- Widget « DomoCave » pour un design Jeedom (iframe) : casiers et contenu, en lecture seule, sans prix.
+     Les réglages viennent de l'appli (Configuration > Widget Jeedom). L'adresse peut les surcharger :
+     view=both|racks|stats  rack=nom1,nom2  rackid=id1,id2  theme=auto|dark|light  bg=transparent|card  d=px  refresh=secondes
+     carte=0|1  app=0|1  gap=px  soon=0|1  soonmax=n  total=0|1  colors=0|1  drink=0|1  detail=0|1  mode=color|mature  title=texte -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<script src="i18n.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DomoCave</title>
+<style>
+:root{--ink:#1c2128;--muted:#66707b;--line:#e1e5ea;--card:#fff;--rack:#1b1f26;--brass:#c9a04a;--wine:#7b1f3d;--d:18px}
+:root[data-theme=dark]{--ink:#e8eaed;--muted:#929ca7;--line:#2a313a;--card:#171b21;--rack:#1c222b;--brass:#d8b05a;--wine:#b23a5f}
+@media (prefers-color-scheme:dark){:root[data-theme=auto]{--ink:#e8eaed;--muted:#929ca7;--line:#2a313a;--card:#171b21;--rack:#1c222b;--brass:#d8b05a;--wine:#b23a5f}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:transparent;padding:6px}
+body.card{background:var(--card)}
+.stats{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin:0 0 8px}
+.stats .tot{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.stats .tot small{font-size:12px;font-weight:500;color:var(--muted);margin-left:4px}
+.chip{display:inline-flex;align-items:center;gap:5px;color:var(--muted);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:700}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.racks{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--gap,10px);align-items:flex-end}
+.rackCol{display:flex;flex-direction:column;gap:var(--gap,10px)}
+.rack{background:var(--rack);border-radius:10px;padding:8px 10px 10px;color:#e8eaed}
+.rack h4{margin:0 0 7px;font-size:12px;font-weight:700;display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+.rack h4 span{color:#8d97a3;font-weight:600}
+.grid{display:grid;gap:4px}
+.s{width:var(--d);height:var(--d);border-radius:50%;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14);cursor:default}
+.s.on{cursor:pointer;box-shadow:none}
+.s.free{cursor:pointer}
+.s.free:hover{box-shadow:inset 0 0 0 1.5px var(--brass)}
+#pop .dot.free{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)}
+.s.c-rouge{background:radial-gradient(circle at 38% 32%,#a63358,#6b1e37 62%,#451226)}
+.s.c-blanc{background:radial-gradient(circle at 38% 32%,#f2e69a,#dccb7c 62%,#b3a14e)}
+.s.c-rose{background:radial-gradient(circle at 38% 32%,#f7b9c3,#e39aa6 62%,#c27381)}
+.s.c-effervescent{background:radial-gradient(circle at 38% 32%,#d3e5ab,#b8c98d 62%,#8ea462)}
+.s.c-x{background:radial-gradient(circle at 38% 32%,#9aa5ae,#7a8580 62%,#58625d)}
+.s.m-now{background:radial-gradient(circle at 38% 32%,#6fd08c,#2f9a55 62%,#1c6b38)}
+.s.m-peak{background:radial-gradient(circle at 38% 32%,#f6d97a,#d4a82e 62%,#9c7a14)}
+.s.m-soon{background:radial-gradient(circle at 38% 32%,#ffb877,#e2792a 62%,#a9500f)}
+.s.m-past{background:radial-gradient(circle at 38% 32%,#8e8e8e,#5f5f5f 62%,#3a3a3a);position:relative}
+.s.m-past::before{content:"×";position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.85);font-weight:800;font-size:calc(var(--d,18px) * .55);line-height:1}
+.s.m-wait{background:radial-gradient(circle at 38% 32%,#8fc0f2,#4b88c9 62%,#2d5e96)}
+.s.m-unk{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
+.s.sel{outline:2px solid var(--brass);outline-offset:1px}
+.info{min-height:18px;margin:8px 0 0;color:var(--muted)}
+.info b{color:var(--ink)}
+.soon{margin:10px 0 0;padding:0;list-style:none;color:var(--muted)}
+.soon li{display:flex;gap:6px;align-items:center;padding:1px 0}
+.soon h4{margin:0 0 3px;font-size:12px;color:var(--ink)}
+.err{color:#c0392b}
+.top{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:6px 12px;margin:0 0 10px}
+.top .stats{margin:0;justify-self:start}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--muted);font:600 12.5px system-ui,sans-serif;padding:6px 10px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--wine);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;grid-column:2}
+.top .tot{line-height:1.1}
+@media (max-width:480px){.top{grid-template-columns:1fr}.btns{grid-column:1}.top .stats{justify-self:center}}
+.btn{display:inline-block;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 70%,transparent);color:var(--ink);font-weight:600;font-size:12.5px;text-decoration:none}
+.btn:hover{border-color:var(--brass);color:var(--brass)}
+#pop{position:fixed;top:8px;right:8px;z-index:10;max-width:min(260px,65vw);padding:9px 28px 9px 12px;background:var(--card);color:var(--ink);border:1.5px solid var(--brass);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.35);line-height:1.35}
+#pop[hidden]{display:none}
+#pop .n{font-weight:800;margin-bottom:2px}
+#pop .n .dot{margin-right:6px}
+#pop .m{color:var(--muted);font-size:12px}
+#pop{cursor:pointer}
+#pop:hover{border-color:var(--wine)}
+#pop .x{position:absolute;top:2px;right:4px;width:22px;height:22px;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.ttl{margin:0 0 6px;font-size:15px;font-weight:800;letter-spacing:-.01em}
+</style>
+</head>
+<body>
+<div id="app"><span class="info">Chargement…</span></div>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const cls = c => 'c-' + ({ rouge: 'rouge', blanc: 'blanc', 'rosé': 'rose', effervescent: 'effervescent' }[c] || 'x');
+  const COL = { rouge: '#8c2a4a', blanc: '#dccb7c', rose: '#e39aa6', effervescent: '#b8c98d' };
+  const MAT = { now: 'À boire maintenant', peak: 'À son apogée', soon: 'À boire vite', past: 'Dépassée', wait: 'À attendre', unk: 'Période non renseignée' };
+  const MCOL = { now: '#2f9a55', peak: '#d4a82e', soon: '#e2792a', past: '#5f5f5f', wait: '#4b88c9', unk: 'transparent' };
+  const label = s => `${esc(s.n)}${s.v ? ' ' + esc(s.v) : ''}`;
+  let data = null, timer = null;
+  /* Réglages : ceux de l'appli (Configuration > Widget Jeedom), que l'adresse peut surcharger (view, theme, bg, d, refresh, soon, soonmax, total, colors, drink, detail, title, rackid, rack) */
+  let userMode = ''; try { userMode = localStorage.getItem('widgetMode') || ''; } catch {}   // choix fait depuis le widget (mémorisé sur cet appareil)
+  const flag = (k, v) => q.has(k) ? q.get(k) !== '0' : v;
+  const opts = () => {
+    const c = (data && data.config) || {};
+    const view = q.get('view') || c.view || 'both', theme = q.get('theme') || c.theme || 'auto';
+    return {
+      view: ['both', 'racks', 'stats'].includes(view) ? view : 'both', theme: ['auto', 'dark', 'light'].includes(theme) ? theme : 'auto',
+      mode: (userMode || q.get('mode') || c.mode) === 'mature' ? 'mature' : 'color', modeBtn: flag('modebtn', c.btnMode !== false), card: (q.get('bg') || c.bg) === 'card', d: Math.min(60, Math.max(8, +q.get('d') || c.size || 18)), refresh: Math.max(30, +q.get('refresh') || c.refresh || 300),
+      title: q.has('title') ? q.get('title') : (c.title || ''), total: flag('total', c.showTotal !== false), colors: flag('colors', c.showColors !== false), drink: flag('drink', c.showDrink !== false),
+      soon: flag('soon', c.soon !== false), soonMax: Math.min(12, Math.max(1, +q.get('soonmax') || c.soonMax || 6)), detail: flag('detail', c.detail !== false),
+      gap: q.has('gap') ? Math.min(80, Math.max(0, +q.get('gap') || 0)) : (c.gap ?? 10),
+      carte: flag('carte', c.btnCarte !== false), app: flag('app', c.btnApp !== false),
+      ids: (q.get('rackid') || (c.racks || []).join(',')).split(',').map(x => x.trim()).filter(Boolean), names: (q.get('rack') || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
+    };
+  }
+  function draw() {
+    if (!data) return;
+    const o = opts(); let h = '';
+    document.documentElement.dataset.theme = o.theme; document.documentElement.style.setProperty('--d', o.d + 'px'); document.documentElement.style.setProperty('--gap', o.gap + 'px'); document.body.classList.toggle('card', o.card);
+    if (o.title) h += `<h3 class="ttl">${esc(o.title)}</h3>`;
+    let btns = '', stats = '';
+    const seg = o.modeBtn && o.view !== 'stats' ? `<div class="seg" role="group" aria-label="Couleur des bouteilles"><button type="button" data-mode="color" aria-pressed="${o.mode === 'color'}">Couleur</button><button type="button" data-mode="mature" aria-pressed="${o.mode === 'mature'}">Maturité</button></div>` : '';
+    if (o.carte || o.app || seg) btns = '<div class="btns">' + seg + (o.carte ? '<a class="btn" href="carte_des_vins.html" target="_blank" rel="noopener">Carte des vins</a>' : '') + (o.app ? '<a class="btn" href="./" target="_blank" rel="noopener">Ouvrir l\'appli</a>' : '') + '</div>';
+    // légende : toujours au même endroit (dans la ligne de chiffres, après le total), en couleur du vin ou en maturité
+    const chips = !o.colors ? '' : o.mode === 'mature'
+      ? (data.maturite ? ['now', 'peak', 'soon', 'past', 'wait', 'unk'].filter(k => data.maturite[k]).map(k => `<span class="chip" title="${MAT[k]}"><i class="dot" style="background:${MCOL[k]};${k === 'unk' ? 'box-shadow:inset 0 0 0 1.5px var(--muted)' : ''}"></i><b>${data.maturite[k]}</b> ${(k === 'unk' ? 'non renseignée' : MAT[k].toLowerCase())}</span>`).join('') : '')
+      : [['rouge', 'rouge'], ['blanc', 'blanc'], ['rose', 'rosé'], ['effervescent', 'effervescent']].filter(([k]) => data[k]).map(([k, l]) => `<span class="chip"><i class="dot" style="background:${COL[k]}"></i><b>${data[k]}</b> ${l}</span>`).join('');
+    if (o.view !== 'racks' && (o.total || o.colors || o.drink)) {
+      stats = '<div class="stats">' + (o.total ? `<span class="tot">${data.total}<small>bouteille${data.total > 1 ? 's' : ''}</small></span>` : '') + chips
+        + (o.drink && data.aboire && o.mode !== 'mature' ? `<span class="chip" title="Dans leur période de garde cette année"><b>${data.aboire}</b> à boire</span>` : '') + '</div>';
+    } else if (o.view === 'racks' && chips) stats = '<div class="stats">' + chips + '</div>';
+    if (stats || btns) h += `<div class="top">${stats || '<span></span>'}${btns}<span></span></div>`;
+    if (o.view !== 'stats') {
+      const racks = data.racks.filter(r => (!o.ids.length || o.ids.includes(r.id)) && (!o.names.length || o.names.includes(String(r.name).toLowerCase())));
+      const stk = r => !!r.stack && racks.indexOf(r) > 0;   // casiers « superposés » : comme dans l'appli, ils s'empilent sous le casier précédent
+      h += '<div class="racks">' + (racks.map(r => {
+        const m = new Map(r.slots.map(s => [s.r + ',' + s.c, s]));
+        let g = '';
+        for (let i = 0; i < r.rows; i++) for (let j = 0; j < r.cols; j++) {
+          const s = m.get(i + ',' + j);
+          g += s ? `<div class="s on ${o.mode === 'mature' ? 'm-' + (s.m || 'unk') : cls(s.k)}" data-r="${esc(r.id)}" data-k="${i},${j}" title="${esc(label(s) + (s.p ? ' · ' + s.p : '') + (o.mode === 'mature' ? ' — ' + MAT[s.m || 'unk'] : ''))}"></div>` : `<div class="s free" data-r="${esc(r.id)}" data-k="${i},${j}" title="Emplacement disponible"></div>`;
+        }
+        return `<div class="rack"><h4>${esc(r.name)} <span>${r.count}/${r.rows * r.cols}</span></h4><div class="grid" style="grid-template-columns:repeat(${r.cols},var(--d))">${g}</div></div>`;
+      }).map((html, i) => (stk(racks[i]) ? '<!--S-->' : '<!--N-->') + html).join('').split('<!--N-->').filter(Boolean).map(grp => grp.includes('<!--S-->') ? '<div class="rackCol">' + grp.replace(/<!--S-->/g, '') + '</div>' : grp).join('') || '<span class="info">Aucun casier.</span>') + '</div>';
+    }
+    if (o.soon && o.view !== 'racks' && data.soon && data.soon.length) {
+      h += `<ul class="soon"><h4>À boire en priorité</h4>${data.soon.slice(0, o.soonMax).map(s => `<li><i class="dot" style="background:${COL[cls(s.k).slice(2)] || '#7a8580'}"></i>${label(s)} <span>· avant ${s.to + 1}</span></li>`).join('')}</ul>`;
+    }
+    $('#app').innerHTML = h;
+  }
+  document.addEventListener('click', e => {
+    const mb = e.target.closest('[data-mode]'); if (mb) { userMode = mb.dataset.mode; try { localStorage.setItem('widgetMode', userMode); } catch {} const pp = $('#pop'); if (pp) pp.hidden = true; draw(); return; }
+    const el = e.target.closest('.s.on, .s.free'); if (!el || !data) return;
+    const r = data.racks.find(x => x.id === el.dataset.r), free = el.classList.contains('free'), [ri, ci] = el.dataset.k.split(',').map(Number);
+    const s = free ? { r: ri, c: ci } : r && r.slots.find(x => x.r === ri && x.c === ci); if (!r || !s) return;
+    document.querySelectorAll('.s.sel').forEach(x => x.classList.remove('sel')); el.classList.add('sel');
+    if (!opts().detail) return;
+    let pop = $('#pop'); if (!pop) { pop = document.createElement('div'); pop.id = 'pop'; document.body.appendChild(pop); }
+    pop.dataset.id = free ? '' : (s.i || ''); pop.dataset.slot = free ? [r.id, s.r, s.c].join(',') : '';
+    pop.title = free ? 'Ajouter une bouteille ici dans l\'appli' : 'Ouvrir la fiche complète dans l\'appli';
+    pop.innerHTML = `<button type="button" class="x" aria-label="Fermer">×</button>` + (free
+      ? `<div class="n"><i class="dot free"></i>Emplacement disponible</div>`
+      : `<div class="n"><i class="dot" style="background:${COL[cls(s.k).slice(2)] || '#7a8580'}"></i>${label(s)}</div>` + (opts().mode === 'mature' ? `<div class="m">${MAT[s.m || 'unk']}</div>` : '') + (s.p ? `<div>${esc(s.p)}</div>` : '') + (s.a ? `<div class="m">${esc(s.a)}</div>` : ''))
+      + `<div class="m">${esc(r.name)} · ligne ${s.r + 1}, colonne ${s.c + 1}</div>`;
+    pop.hidden = false;
+  });
+  document.addEventListener('click', e => {   // clic sur la fiche : ouvre la fiche complète dans l'appli
+    const pop = e.target.closest('#pop'); if (!pop || e.target.closest('.x')) return;
+    const h = pop.dataset.slot ? '#slot=' + pop.dataset.slot.split(',').map(encodeURIComponent).join(',') : pop.dataset.id ? '#bottle=' + encodeURIComponent(pop.dataset.id) : ''; if (!h) return;
+    window.open(new URL('./' + h, location.href).href, '_blank', 'noopener');
+  });
+  document.addEventListener('click', e => {   // la fiche se ferme avec × ou en touchant ailleurs
+    if (e.target.closest('.s.on, .s.free') || e.target.closest('#pop') && !e.target.closest('.x')) return;
+    const pop = $('#pop'); if (pop) pop.hidden = true; document.querySelectorAll('.s.sel').forEach(x => x.classList.remove('sel'));
+  });
+  async function load() {
+    clearTimeout(timer);
+    try {
+      const r = await fetch(new URL('api/widget' + location.search, location.href), { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      data = await r.json(); draw();
+    } catch (e) { if (!data) $('#app').innerHTML = `<span class="info err">Cave injoignable (${esc(e.message)})</span>`; }
+    timer = setTimeout(load, opts().refresh * 1000);
+  }
+  load();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,498 @@
+<!doctype html>
+<!-- © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Carte des vins</title>
+<meta name="author" content="Aymeric Barthaux-Pavlin">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#7b1f3d">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Carte des vins">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+:root[data-theme="dark"]{--paper:#16120f;--ink:#f3ebe0;--soft:#b3a597;--line:#2d2620;--wine:#d4658a;--brass:#d8b05a;--chip:#241e19;--chipOn:#d4658a;--chipInk:#1a0c11;--card:#1d1814}
+:root[data-theme="light"]{--paper:#fffdf8;--ink:#241a1d;--soft:#6f5f63;--line:#eadfd0;--wine:#7b1f3d;--brass:#b98f3a;--chip:#f4ecde;--chipOn:#7b1f3d;--chipInk:#fff;--card:#fff}
+.intro,.footnote{max-width:640px;margin:8px auto;padding:0 16px;text-align:center;color:var(--soft);font-size:15px;white-space:pre-line}.cnt{color:var(--soft);font-size:14px;text-align:center;margin:0 0 4px}
+.pr{margin-left:auto;font-weight:800;color:var(--wine);white-space:nowrap}
+.pk{color:var(--brass);font-size:.85em}
+.pkBox{margin:12px 0 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--chip)}
+.pkBox input{width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px;font:500 16px Manrope,system-ui,sans-serif;margin:0 0 8px}
+.pkBox button{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--wine);background:var(--wine);color:var(--chipInk);font:700 16px Manrope,system-ui,sans-serif;cursor:pointer}
+.pkBox button.on{background:transparent;color:var(--wine)}
+.pkBox .pkMsg{margin:8px 0 0;font-size:14px;color:var(--soft)}
+.qty{color:var(--soft);font-weight:700;font-size:14px;margin-left:6px}
+:root{--paper:#fffdf8;--ink:#241a1d;--soft:#6f5f63;--line:#eadfd0;--wine:#7b1f3d;--brass:#b98f3a;--chip:#f4ecde;--chipOn:#7b1f3d;--chipInk:#fff;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--paper:#16120f;--ink:#f3ebe0;--soft:#b3a597;--line:#2d2620;--wine:#d4658a;--brass:#d8b05a;--chip:#241e19;--chipOn:#d4658a;--chipInk:#1a0c11;--card:#1d1814}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.45 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{padding:calc(26px + env(safe-area-inset-top)) 22px 10px;text-align:center}
+@media (max-width:560px){header{padding-top:calc(50px + env(safe-area-inset-top))}}
+h1{font:600 34px/1.15 Fraunces,Georgia,serif;color:var(--wine);margin:0;letter-spacing:.01em}
+.sub{margin:6px 0 0;font:italic 400 17px Fraunces,Georgia,serif;color:var(--soft)}
+.orn{display:flex;align-items:center;gap:12px;margin:16px auto 0;max-width:260px;color:var(--brass)}
+.orn::before,.orn::after{content:"";flex:1;border-top:1px solid var(--brass);opacity:.7}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);padding:10px 16px 10px;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px;margin:0 -16px;padding-inline:16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 15px Manrope,system-ui,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--chipOn);border-color:var(--chipOn);color:var(--chipInk)}
+.chip small{opacity:.75;font-weight:600;margin-left:4px}
+#q{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;font:500 16px Manrope,system-ui,sans-serif}
+#q:focus,.chip:focus-visible{outline:3px solid var(--brass);outline-offset:1px}
+main{max-width:640px;margin:0 auto;padding:6px 16px 28px}
+h2{font:600 19px Fraunces,Georgia,serif;text-transform:uppercase;letter-spacing:.14em;color:var(--wine);text-align:center;margin:30px 0 12px}
+.wine{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 10px}
+.wine .n{display:flex;gap:10px;align-items:baseline}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;transform:translateY(1px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.wine h3{margin:0;font:600 20px/1.25 Fraunces,Georgia,serif}
+.wine .y{margin-left:auto;font:600 17px Fraunces,Georgia,serif;color:var(--soft);white-space:nowrap}
+.wine .d{margin:5px 0 0 22px;color:var(--soft);font-size:15px}
+.wine .d b{color:var(--ink);font-weight:600}
+.wine .ac{margin:6px 0 0 22px;font-size:15px;color:var(--soft)}
+.wine .ac b{color:var(--ink);font-weight:600;margin-right:4px}
+.chips.plats{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;max-height:96px;gap:8px;padding-top:0}
+.plats .chip{min-height:40px;padding:0 14px;font-size:14.5px}
+.plats .lab{flex:none;align-self:center;font-size:13.5px;font-weight:600;color:var(--soft);margin-right:2px}
+.chip.alt{background:transparent;border-style:dashed}
+.chip.alt[aria-pressed=true]{border-style:solid}
+.wine .no{margin:6px 0 0 22px;font:italic 400 15.5px/1.4 Fraunces,Georgia,serif}
+.empty{text-align:center;color:var(--soft);padding:48px 12px}
+.wine .dr{margin:6px 0 0 22px}
+.st{display:inline-flex;align-items:center;gap:6px;font:700 13px/1 Manrope,system-ui,sans-serif;padding:5px 10px 5px 8px;border-radius:999px;border:1px solid transparent}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st-now{color:#256b3f;background:#e3f2e7;border-color:#b9dcc4}
+.st-peak{color:#7a5a12;background:#f7ecd0;border-color:#e3cd90}
+.st-soon{color:#9a4a12;background:#fbe6d4;border-color:#efc29b}
+.st-wait,.st-past{color:var(--soft);background:transparent;border-color:var(--line);font-weight:600}
+@media (prefers-color-scheme:dark){.st-now{color:#8fd4a4;background:#18301f;border-color:#2c5a39}.st-peak{color:#e6c36e;background:#33290f;border-color:#5f4c1b}.st-soon{color:#f0b07e;background:#36200f;border-color:#6a3f1c}}
+.pickBox{background:color-mix(in srgb,var(--brass) 9%,var(--card));border:1px solid color-mix(in srgb,var(--brass) 45%,var(--line));border-radius:20px;padding:6px 14px 8px;margin:18px 0 6px}
+.pickBox h2{margin:14px 0 2px}
+.pickBox .sub2{margin:0 0 12px;text-align:center;color:var(--soft);font-size:14.5px}
+.pickBox .wine{background:var(--paper)}
+.pickBox .wine:last-child{margin-bottom:6px}
+footer{text-align:center;color:var(--soft);font-size:12.5px;padding:8px 16px 26px}
+@media (min-width:700px){body{font-size:18px}h1{font-size:40px}}
+.nosheet .wine{cursor:default}.nosheet .wine .n::after{content:none}.wine{cursor:pointer}.wine:focus-visible{outline:3px solid var(--brass);outline-offset:2px}.wine:active{transform:scale(.995)}
+.wine .n::after{content:"›";margin-left:auto;padding-left:10px;color:var(--brass);font-size:24px;line-height:1}
+#sheet{border:0;padding:0;width:100%;max-width:640px;max-height:90vh;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink);box-shadow:0 -10px 40px rgba(0,0,0,.35);overflow:auto;overscroll-behavior:contain}
+#sheet::backdrop{background:rgba(15,10,8,.55);backdrop-filter:blur(2px)}
+@media (min-width:700px){#sheet{margin:auto;border-radius:22px;max-height:86vh}}
+#sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:10px auto 0}
+#sheet .in{padding:14px 22px calc(26px + env(safe-area-inset-bottom))}
+#sheet .top{display:flex;gap:10px;align-items:flex-start}
+#sheet h2{font:600 28px/1.15 Fraunces,Georgia,serif;color:var(--wine);margin:0;flex:1;text-transform:none;letter-spacing:0;text-align:left}
+#sheet .x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+#sheet .meta{margin:6px 0 0;color:var(--soft);font-size:16px}
+#sheet .meta .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+#sheet img.lab{display:block;max-width:100%;max-height:220px;margin:14px auto 0;border-radius:12px;object-fit:contain}
+.gch{margin:18px 0 0}.gch h3{margin:0 0 6px}.gch svg{display:block;width:100%;height:auto;max-width:420px}.gch .frMini{max-width:190px}
+.gleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 0;font-size:14px;color:var(--soft)}.gleg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.gpair{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 0}.gpair span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;font-size:15px;background:var(--chip)}.gpair b{font-size:18px;font-weight:400}
+#sheet dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:16px 0 0}
+#sheet dt{color:var(--soft);font-size:14.5px}#sheet dd{margin:0;font-weight:600}
+#sheet h3{font:600 15px Manrope,system-ui,sans-serif;color:var(--soft);margin:20px 0 6px}
+#sheet p.t{margin:0;font:italic 400 18px/1.5 Fraunces,Georgia,serif}
+#sheet .pair{display:flex;flex-wrap:wrap;gap:8px}#sheet .pair span{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:6px 13px;font-size:15px}
+
+.accGo{width:100%;min-height:46px;margin:0 0 8px;border-radius:14px;border:1px solid var(--wine);background:var(--wine);color:var(--chipInk);font:700 16px Manrope,system-ui,sans-serif;cursor:pointer}
+#accSheet{border:0;padding:0;width:100%;max-width:640px;max-height:92vh;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink);box-shadow:0 -10px 40px rgba(0,0,0,.35);overflow:auto;overscroll-behavior:contain}
+#accSheet::backdrop{background:rgba(15,10,8,.55);backdrop-filter:blur(2px)}
+@media (min-width:700px){#accSheet{margin:auto;border-radius:22px;max-height:88vh}}
+#accSheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:10px auto 0}
+#accSheet .in{padding:14px 22px calc(26px + env(safe-area-inset-bottom))}
+#accSheet .top{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+#accSheet h2{font:600 26px/1.15 Fraunces,Georgia,serif;color:var(--wine);margin:0;flex:1;text-transform:none;letter-spacing:0;text-align:left}
+#accSheet .x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+#accForm{display:flex;gap:8px}#accForm .accGo{width:auto;padding:0 18px;margin:0}
+#accQ{flex:1;min-width:0;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;font:500 16px Manrope,system-ui,sans-serif}
+#accIdeas{margin:12px 0}#accIdeas summary{cursor:pointer;color:var(--soft);min-height:32px}
+#accChips b{display:block;margin:12px 0 6px;font-size:14px;color:var(--soft)}#accChips div{display:flex;flex-wrap:wrap;gap:8px}
+#accChips .chip{min-height:40px;padding:0 14px;font-size:14.5px}
+#accOut h3{font:600 19px Fraunces,Georgia,serif;margin:18px 0 6px;color:var(--wine)}
+#accOut .pills{display:flex;flex-wrap:wrap;gap:6px}#accOut .pills span{background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:14px}
+#accOut ul{margin:6px 0;padding-left:20px;color:var(--soft);font-size:15px}
+.aw{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px;cursor:pointer}
+.aw:first-of-type{border-color:var(--brass)}
+.aw .rk{font:600 30px/1 Fraunces,Georgia,serif;color:var(--wine);min-width:1.1em}
+.aw .bd{flex:1;min-width:0}.aw h4{margin:0;font:600 19px/1.25 Fraunces,Georgia,serif}
+.aw .sm{color:var(--soft);font-size:15px}
+.aw .bar2{height:7px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0 3px}.aw .bar2 i{display:block;height:100%;background:var(--wine)}
+.aw .why{list-style:none;padding:0;margin:8px 0 0;font-size:15px}.aw .why li{padding-left:18px;position:relative;margin:2px 0;color:var(--ink)}
+.aw .why li::before{position:absolute;left:0}.aw .why .ok::before{content:"✓";color:#2f8f6d}.aw .why .ko::before{content:"!";color:#c58a12;font-weight:700}
+
+.frWrap{display:grid;grid-template-columns:minmax(260px,1.1fr) minmax(220px,1fr);gap:16px;align-items:start}
+@media (max-width:720px){.frWrap{grid-template-columns:1fr}}
+.frMapBox{position:relative}
+.frSvg{width:100%;height:auto;max-height:520px;display:block;background:color-mix(in srgb,#5b8fb9 9%,transparent);border-radius:12px;touch-action:pan-y pinch-zoom;user-select:none}
+.frSvg.zoomed{touch-action:none;cursor:grab}
+.frLand{fill:color-mix(in srgb,var(--card) 45%,var(--line));stroke:var(--muted);stroke-width:1.3;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.frB{cursor:pointer;outline:none}
+.frB circle{fill:#8c2a4a;fill-opacity:.82;stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke;transition:fill-opacity .15s}
+.frB:hover circle,.frB:focus-visible circle{fill-opacity:1}
+.frB.on circle{fill:#c9a04a;stroke:#8c2a4a;stroke-width:2.5}
+.frN{fill:#fff;font-weight:800;pointer-events:none;font-family:system-ui,sans-serif}
+.frB.on .frN{fill:#3a2a08}
+.frL{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:3px;pointer-events:none;font-family:system-ui,sans-serif}
+.frCtl{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:4px}
+.frCtl button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.frCtl button:disabled{opacity:.4;cursor:default}
+.frHint{margin:6px 2px 0;font-size:12px}
+.frList li.on{outline:2px solid #c9a04a;outline-offset:1px;border-radius:6px}
+.frSide h4{margin:14px 0 6px}
+.frRest{margin:10px 0 0;font-size:13px}
+.frWines{max-height:260px;overflow:auto}
+.frA circle{fill-opacity:.88}
+.frApps li.on,.frList li.on{outline:2px solid #c9a04a;outline-offset:1px;border-radius:6px}
+#mapSheet{--muted:var(--soft);--field:var(--chip);--glass:var(--wine);border:0;padding:0;width:100%;max-width:760px;max-height:94vh;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink);box-shadow:0 -10px 40px rgba(0,0,0,.3)}
+#mapSheet::backdrop{background:rgba(15,10,8,.55);backdrop-filter:blur(2px)}
+@media (min-width:700px){#mapSheet{margin:auto;border-radius:22px}}
+#mapSheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:10px auto 0}
+#mapSheet .in{padding:14px 18px calc(22px + env(safe-area-inset-bottom))}
+#mapSheet .top{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+#mapSheet h2{font:600 24px/1.15 Fraunces,Georgia,serif;color:var(--wine);margin:0;flex:1;text-transform:none;letter-spacing:0;text-align:left}
+#mapSheet .x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+#mapSheet .muted{color:var(--soft)}#mapSheet h4{margin:14px 0 6px;font-size:15px}
+#mapSheet .hbars,#mapSheet .latest{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+#mapSheet .hbars li{display:grid;grid-template-columns:minmax(70px,34%) 1fr auto;gap:10px;align-items:center;font-size:14.5px;cursor:pointer;min-height:36px}
+#mapSheet .hbars .hl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mapSheet .hbars .hb{height:9px;background:var(--chip);border:1px solid var(--line);border-radius:5px;overflow:hidden}#mapSheet .hbars .hb i{display:block;height:100%;background:var(--wine)}
+#mapSheet .latest li{display:flex;flex-direction:column;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--chip);cursor:pointer}#mapSheet .latest small{color:var(--soft)}
+#mapSheet .frCtl button{width:40px;height:40px}
+.goRow{display:flex;gap:8px;margin:0 0 8px}.goRow .accGo{margin:0;flex:1;font-size:15px;line-height:1.15;padding:6px 8px}
+
+/* ── Expérience invité : transitions, filtres, assistants, réglages ── */
+html{zoom:var(--tz,1)}
+@keyframes sheetUp{from{transform:translateY(34px);opacity:0}to{transform:none;opacity:1}}
+@keyframes bdIn{from{opacity:0}to{opacity:1}}
+@keyframes swL{from{transform:translateX(34px);opacity:0}to{transform:none;opacity:1}}
+@keyframes swR{from{transform:translateX(-34px);opacity:0}to{transform:none;opacity:1}}
+@keyframes dice{0%{transform:rotate(0) scale(.6)}60%{transform:rotate(380deg) scale(1.15)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+dialog[open]{animation:sheetUp .3s cubic-bezier(.2,.8,.2,1)}
+dialog[open]::backdrop{animation:bdIn .25s ease-out}
+#sheetIn.swl{animation:swL .26s ease-out}#sheetIn.swr{animation:swR .26s ease-out}
+#sheet img.lab{opacity:0;transition:opacity .45s}#sheet img.lab.ok{opacity:1}
+.wine{transition:transform .12s,box-shadow .2s}.wine:active{transform:scale(.99)}
+.fadeUp>*{animation:fadeUp .3s ease-out both}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after,dialog[open],dialog[open]::backdrop{animation:none!important;transition:none!important}}
+#gearBtn{position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:10px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 80%,transparent);backdrop-filter:blur(6px);color:var(--soft);opacity:.6;display:grid;place-items:center;cursor:pointer;padding:0}
+#infoBtn{position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:52px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 80%,transparent);backdrop-filter:blur(6px);color:var(--soft);opacity:.6;cursor:pointer;padding:0;font:700 18px Fraunces,Georgia,serif}
+#statBtn{position:fixed;z-index:20;top:calc(8px + env(safe-area-inset-top));right:94px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 80%,transparent);backdrop-filter:blur(6px);color:var(--soft);opacity:.6;display:grid;place-items:center;cursor:pointer;padding:0}#statBtn:hover,#statBtn:focus-visible{opacity:1}#statBtn svg{width:19px;height:19px}#statBtn[hidden]{display:none}
+#infoBtn:hover,#infoBtn:focus-visible{opacity:1}#infoBtn[hidden]{display:none}
+#infoBody dl{margin:0}#infoBody dt{font:600 17px Fraunces,Georgia,serif;color:var(--wine);margin:14px 0 2px}#infoBody dd{margin:0;color:var(--ink);font-size:15.5px}
+#gearBtn:hover,#gearBtn:focus-visible{opacity:1}#gearBtn svg{width:19px;height:19px}
+.xSheet{border:0;padding:0;width:100%;max-width:560px;max-height:92vh;margin:auto auto 0;border-radius:22px 22px 0 0;background:var(--paper);color:var(--ink);box-shadow:0 -10px 40px rgba(0,0,0,.35);overflow:auto;overscroll-behavior:contain}
+.xSheet::backdrop{background:rgba(15,10,8,.55);backdrop-filter:blur(2px)}
+@media (min-width:700px){.xSheet{margin:auto;border-radius:22px}}
+.xSheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:10px auto 0}
+.xSheet .in{padding:14px 22px calc(26px + env(safe-area-inset-bottom))}
+.xSheet .top{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}
+.xSheet h2{font:600 25px/1.15 Fraunces,Georgia,serif;color:var(--wine);margin:0;flex:1;text-transform:none;letter-spacing:0;text-align:left}
+.xSheet .x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.xSheet h3{font:600 16px Manrope,system-ui,sans-serif;color:var(--soft);margin:16px 0 8px}
+.xSheet .opts{display:flex;flex-wrap:wrap;gap:8px}
+.xSheet .opts .chip[aria-pressed="true"],.xSheet .opts .chip.on{background:var(--chipOn);color:var(--chipInk);border-color:var(--chipOn)}
+.xSheet .btn{min-height:46px;padding:0 18px;border-radius:14px;border:1px solid var(--wine);background:var(--wine);color:var(--chipInk);font:700 16px Manrope,system-ui,sans-serif;cursor:pointer}
+.xSheet .btn.alt{background:transparent;color:var(--wine)}
+.xSheet .note{color:var(--soft);font-size:14.5px;margin:8px 0 0}
+.xSheet .step{color:var(--soft);font-size:14px;margin:0 0 4px}
+.xSheet .row2{display:flex;gap:8px;margin-top:14px}.xSheet .row2 .btn{flex:1}
+.seg{display:flex;gap:6px}.seg .chip{flex:1;justify-content:center}
+.tsz .chip{flex:1;padding:0}
+.goRow2{display:flex;gap:8px;margin:10px 16px 0}.goRow2 .accGo{margin:0;flex:1;font-size:15px;line-height:1.15;padding:6px 8px}
+.fbar{margin:10px 16px 0}.fbar .fh{display:flex;align-items:center;gap:10px}.fbar .fh .chip{min-height:38px;font-size:14.5px}
+.fbar .fc{color:var(--soft);font-size:14.5px;margin-left:auto}
+.fbar .fp{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.fbar .fp[hidden]{display:none}
+.fbar select{min-height:38px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);padding:0 12px;font:600 14.5px Manrope,system-ui,sans-serif;max-width:48%}
+.fbar .chip[aria-pressed="true"]{background:var(--chipOn);color:var(--chipInk);border-color:var(--chipOn)}
+#sheet .grab.nv{display:flex;justify-content:center;align-items:center;gap:6px;width:auto;height:auto;background:none;margin:4px auto 0;color:var(--soft);font-size:14px}
+#sheet .grab.nv button{width:40px;height:34px;border:0;background:none;color:var(--wine);font-size:22px;cursor:pointer;padding:0}
+#sheet .grab.nv button:disabled{opacity:.25}
+.cmpBtn{width:100%;min-height:46px;margin-top:14px;border-radius:14px;border:1px solid var(--wine);background:transparent;color:var(--wine);font:700 16px Manrope,system-ui,sans-serif;cursor:pointer}
+#cmpBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;background:var(--wine);color:var(--chipInk);border-radius:16px;padding:10px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:sheetUp .3s}
+#cmpBar[hidden]{display:none}#cmpBar span{flex:1;font-size:15px}#cmpBar button{min-height:38px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit;padding:0 12px;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer}
+table.cmp{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}
+table.cmp th{font:600 16px/1.25 Fraunces,Georgia,serif;color:var(--wine);text-align:left;vertical-align:bottom;padding:0 6px 8px;cursor:pointer}
+table.cmp td{padding:8px 6px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+table.cmp td:first-child,table.cmp th:first-child{width:27%;color:var(--soft);font:600 13.5px Manrope,system-ui,sans-serif}
+table.cmp td.eq{color:var(--soft)}table.cmp b.com{color:var(--wine)}
+.dice{display:inline-block;font-size:44px;animation:dice .7s ease-out}
+.skg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.skb{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-height:56px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--chip);color:var(--ink);font:600 13.5px Manrope,system-ui,sans-serif;cursor:pointer;text-align:center;justify-content:center}.skb i{display:block;height:16px;border-radius:6px;border:1px solid var(--line)}.skb[aria-pressed="true"]{outline:2px solid var(--wine);outline-offset:1px}
+.zc{display:flex;align-items:center;justify-content:space-between;gap:10px}.zc .big{font-size:20px}
+@media (max-width:420px){.fbar select{max-width:100%;flex:1}}
+
+/* ===== Ergonomie smartphone : en-tête compact, actions en grille hors de la barre collante, recherche et filtres toujours à portée ===== */
+[hidden]{display:none!important}
+body{position:relative}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:640px;margin:2px auto 10px;padding:0 16px}
+.acts .goRow,.acts .goRow2{display:contents}
+.acts .accGo{margin:0;width:100%;min-height:50px;font-size:14.5px;line-height:1.15;padding:6px 8px}
+.acts #pkGo{grid-column:1/-1;background:transparent;color:var(--wine);min-height:44px}
+.bar{padding:8px 16px 8px}
+.bar .chips{padding:0 16px 8px;gap:5px}
+.chip{min-height:40px;padding:0 10px;font-size:14px}
+.bar .chips .chip small{margin-left:3px;font-size:12.5px}
+#q{min-height:44px}
+.chips.fade{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+#gearBtn,#infoBtn,#statBtn{position:absolute;top:calc(10px + env(safe-area-inset-top));width:40px;height:40px;opacity:.85}
+#gearBtn{right:10px}#infoBtn{right:56px}#statBtn{right:102px}
+#toTop{position:fixed;z-index:25;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;border:1px solid var(--wine);background:var(--wine);color:var(--chipInk);font:700 22px/1 system-ui;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer;opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s}
+#toTop.on{opacity:1;pointer-events:auto;transform:none}
+.wine .st-dupe{font-size:13px;font-weight:700;color:var(--soft);margin-left:6px}
+@media (max-width:560px){
+  header{padding:calc(12px + env(safe-area-inset-top)) 16px 2px;text-align:left}
+  h1{font-size:28px;padding-right:140px;min-height:44px;display:flex;align-items:center}
+  .sub{font-size:15px;margin:2px 0 0}.intro,.cnt{text-align:left;margin:4px 0;padding:0;font-size:14px}
+  .orn{display:none}
+  h2{margin:22px 0 8px;font-size:17px}
+  .wine{padding:11px 14px;margin:0 0 8px;border-radius:14px}
+  .wine h3{font-size:18px}.wine .d{margin-top:3px;font-size:14.5px}
+  main{padding-top:2px}
+}
+@media (prefers-reduced-motion:reduce){#toTop{transition:none}}
+.cvV{color:#c9a04a}</style>
+<link rel="stylesheet" href="skins.css">
+</head>
+<body>
+<header><h1 id="title">Carte des vins</h1><p class="sub" id="sub" hidden></p><p class="intro" id="intro" hidden></p><p class="cnt" id="cnt" hidden></p><div class="orn">✦</div></header>
+<div class="acts" id="acts" hidden>
+  <div class="goRow"><button class="accGo" id="accGo" type="button">🍽 Quel vin pour ce plat ?</button><button class="accGo" id="mapGo" type="button" hidden>🗺 Carte de France</button></div>
+  <button class="accGo" id="pkGo" type="button" hidden></button>
+  <div class="goRow2" id="goRow2" hidden><button class="accGo" id="helpGo" type="button" hidden>🧭 Aidez-moi à choisir</button><button class="accGo" id="surpGo" type="button" hidden>🎲 Surprenez-moi</button></div>
+</div>
+<div class="bar" id="bar" hidden>
+  <div class="chips" id="chips" role="group" aria-label="Filtrer par couleur"></div>
+  <input id="q" type="search" placeholder="Chercher un vin" aria-label="Chercher un vin" enterkeyhint="search" autocomplete="off">
+</div>
+<div class="fbar" id="fbar" hidden><div class="fh"><button class="chip" id="fTog" type="button" aria-expanded="false">Filtres ▾</button><span class="fc" id="fCnt" aria-live="polite"></span></div>
+  <div class="fp" id="fPanel" hidden><button class="chip" type="button" data-f="now" aria-pressed="false">À boire maintenant</button><button class="chip" type="button" data-f="bulles" aria-pressed="false">Bulles</button><select id="fReg" aria-label="Région"></select><select id="fGra" aria-label="Cépage"></select><button class="chip" type="button" id="fRaz">Réinitialiser</button></div></div>
+<main id="list" aria-live="polite"><p class="empty">Chargement de la carte…</p></main>
+<dialog id="sheet" aria-label="Fiche du vin"><div class="grab" aria-hidden="true"></div><div class="in" id="sheetIn"></div></dialog>
+<dialog id="accSheet" aria-label="Quel vin pour ce plat ?"><div class="grab" aria-hidden="true"></div><div class="in">
+  <div class="top"><h2>Quel vin pour ce plat ?</h2><button class="x" type="button" data-close aria-label="Fermer">×</button></div>
+  <form id="accForm" autocomplete="off"><input id="accQ" type="search" placeholder="Un plat : magret, sushis, raclette…" aria-label="Plat" enterkeyhint="search"><button type="submit" class="accGo">Chercher</button></form>
+  <details id="accIdeas"><summary>Idées de plats</summary><div id="accChips"></div></details>
+  <div id="accOut" aria-live="polite"></div></div></dialog>
+<dialog id="mapSheet" aria-label="Carte de France"><div class="grab" aria-hidden="true"></div><div class="in">
+  <div class="top"><h2>Carte de France</h2><button class="x" type="button" data-close aria-label="Fermer">×</button></div>
+  <div id="frMap"></div></div></dialog>
+<button id="statBtn" type="button" aria-label="Statistiques Cave" title="Statistiques Cave" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
+<button id="infoBtn" type="button" aria-label="Aide" title="Aide" hidden>?</button>
+<button id="gearBtn" type="button" aria-label="Réglages" title="Réglages" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<div id="cmpBar" hidden><span id="cmpMsg"></span><button type="button" id="cmpNo">Annuler</button></div>
+<dialog id="helpSheet" class="xSheet" aria-label="Aidez-moi à choisir"><div class="grab" aria-hidden="true"></div><div class="in"><div class="top"><h2>Aidez-moi à choisir</h2><button class="x" type="button" data-close aria-label="Fermer">×</button></div><div id="helpBody"></div></div></dialog>
+<dialog id="surpSheet" class="xSheet" aria-label="Surprenez-moi"><div class="grab" aria-hidden="true"></div><div class="in"><div class="top"><h2>Surprenez-moi</h2><button class="x" type="button" data-close aria-label="Fermer">×</button></div><div id="surpBody"></div></div></dialog>
+<dialog id="cmpSheet" class="xSheet" style="max-width:640px" aria-label="Comparer deux vins"><div class="grab" aria-hidden="true"></div><div class="in"><div class="top"><h2>Comparer</h2><button class="x" type="button" data-close aria-label="Fermer">×</button></div><div id="cmpBody"></div></div></dialog>
+<dialog id="statSheet" class="xSheet" aria-label="Statistiques Cave"><div class="grab" aria-hidden="true"></div><div class="in"><div class="top"><h2>Statistiques Cave</h2><button class="x" type="button" data-close aria-label="Fermer">×</button></div><div id="statBody"></div></div></dialog>
+<dialog id="infoSheet" class="xSheet" aria-label="Aide"><div class="grab" aria-hidden="true"></div><div class="in"><div class="top"><h2>Fonctionnalités de la carte</h2><button class="x" type="button" data-close aria-label="Fermer">×</button></div><div id="infoBody"></div></div></dialog>
+<dialog id="gearSheet" class="xSheet" aria-label="Réglages"><div class="grab" aria-hidden="true"></div><div class="in"><div class="top"><h2>Réglages</h2><button class="x" type="button" data-close aria-label="Fermer">×</button></div><div id="gearBody"></div></div></dialog>
+<p class="footnote" id="footnote" hidden></p>
+<footer>© 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0.</footer>
+<script src="pairing.js"></script>
+<script src="accord.js"></script>
+<script src="carte-france.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const ORDER = ['effervescent', 'blanc', 'rosé', 'rouge', ''];
+const LABEL = { effervescent: 'Effervescents', blanc: 'Blancs', 'rosé': 'Rosés', rouge: 'Rouges', '': 'Autres' };
+const HEAD = { effervescent: 'Effervescents', blanc: 'Vins blancs', 'rosé': 'Vins rosés', rouge: 'Vins rouges', '': 'Autres vins' };
+const FILL = { rouge: '#7b1f3d', blanc: '#d9c36a', 'rosé': '#e39aa6', effervescent: '#8fb06a', '': '#8a8580' };
+let data = { config: { opts: {} }, wines: [] }, color = '', q = '', qRaw = '', onlyPicks = false;
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const myPicks = () => LS.get('cavePicks', {}), myCid = () => { let c = LS.get('caveCid', ''); if (!c) { c = 'g' + Math.random().toString(36).slice(2, 12) + Date.now().toString(36).slice(-4); LS.set('caveCid', c); } return c; };
+function winInfo(w, yr) {   // fenêtre de dégustation -> { s: -1 passé | 0 en cours | 1 à attendre, lo, hi } ; null si inconnue
+  const t = String(w.win || ''), ys = (t.match(/\b(19|20)\d{2}\b/g) || []).map(Number), y = yr || new Date().getFullYear(); if (!ys.length) return null;
+  let lo, hi; if (ys.length >= 2) { lo = Math.min(...ys); hi = Math.max(...ys); } else if (/avant|jusqu/i.test(t)) { lo = 0; hi = ys[0]; } else if (/depuis|partir|apr[eè]s|d[eè]s/i.test(t)) { lo = ys[0]; hi = 9999; } else lo = hi = ys[0];
+  const s = y < lo ? 1 : y > hi ? -1 : 0, span = hi - lo, mid = (lo + hi) / 2;
+  let k = s === 1 ? 'wait' : s === -1 ? 'past' : (hi < 9999 && hi - y <= 1) ? 'soon' : (span >= 4 && hi < 9999 && lo > 0 && Math.abs(y - mid) <= span / 6) ? 'peak' : 'now';
+  return { s, lo, hi, k };
+}
+const ST = { now: 'À boire maintenant', peak: 'À son apogée', soon: 'À boire vite', wait: 'À attendre', past: 'Passé' };
+const cmpName = (a, b) => (a.name || '').localeCompare(b.name || '', 'fr');
+function listOk(w) { const s = (data.config && data.config.show) || {}; if (s.listwait !== 0 && s.listpast !== 0) return true; const i = winInfo(w); return !i || !((s.listwait === 0 && i.k === 'wait') || (s.listpast === 0 && i.k === 'past')); }
+function render() {
+  const { config: c, wines } = data, o = c.opts || {};
+  const mine = myPicks(), hit = w => (!onlyPicks || (w.k && mine[w.k])) && (!color || (w.color || '') === color) && (typeof fOk !== 'function' || fOk(w)) && (!q || norm([w.name, w.producer, w.appellation, w.region, w.grape, w.vintage, w.country, w.notes].join(' ')).includes(q) || Pairing.match(w.pairings, qRaw));
+  const shown = wines.filter(w => hit(w) && listOk(w));
+  { const nl = wines.filter(listOk).length; $('#cnt').textContent = nl + ' vin' + (nl > 1 ? 's' : '') + ' à la carte'; $('#cnt').hidden = !(o.count && nl); }
+  const gval = w => c.group === 'none' ? '' : String(c.group === 'color' ? (w.color || '') : (w[c.group] || '')).trim();
+  const groups = new Map(); for (const w of shown) { const g = gval(w); (groups.get(g) || groups.set(g, []).get(g)).push(w); }
+  const keys = [...groups.keys()].sort(c.group === 'color' ? (a, b) => ORDER.indexOf(a) - ORDER.indexOf(b) : (a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b, 'fr'));
+  const fld = f => (a, b) => String(a[f] || '').localeCompare(String(b[f] || ''), 'fr') || cmpName(a, b);
+  const cmp = c.sort === 'vintage' ? (a, b) => (+a.vintage || 0) - (+b.vintage || 0) || cmpName(a, b) : c.sort === 'vintageDesc' ? (a, b) => (+b.vintage || 0) - (+a.vintage || 0) || cmpName(a, b) : c.sort === 'appellation' ? fld('appellation') : c.sort === 'producer' ? fld('producer') : cmpName;
+  const sh = c.show || {}, pill = w => { const i = winInfo(w); if (!i || sh.drink === 'off' || (sh.drink === 'ready' && i.s !== 0) || (sh.drink === 'nopast' && i.k === 'past')) return ''; return `<p class="dr"><span class="st st-${i.k}">${ST[i.k]}</span></p>`; };
+  const dupe = new Set(); { const seen = new Map(); for (const w of wines) { const k = (w.name + '|' + w.vintage).toLowerCase(); if (seen.has(k)) { dupe.add(k); } else seen.set(k, 1); } }
+  const card = w => {
+    const det = [o.producer && w.producer && `<b>${esc(w.producer)}</b>`, o.region && w.appellation && esc(w.appellation), o.region && w.region && w.region !== w.appellation && esc(w.region), o.grape && w.grape && esc(w.grape), o.volume && w.volume && esc(w.volume)].filter(Boolean).join(' · ');
+    return `<article class="wine" tabindex="0" role="button" data-k="${wines.indexOf(w)}" aria-label="${esc(w.name)} : voir la fiche"><div class="n"><span class="dot" style="background:${FILL[w.color] || FILL['']}"></span><h3>${esc(w.name)}${dupe.has((w.name + '|' + w.vintage).toLowerCase()) && w.color ? ` <span class="st-dupe">${esc(w.color[0].toUpperCase() + w.color.slice(1))}</span>` : ''}${w.k && mine[w.k] ? ' <span class="pk" title="Dans votre sélection">★</span>' : ''}</h3>${o.vintage && w.vintage ? `<span class="y">${esc(w.vintage)}</span>` : ''}${o.price && w.price ? `<span class="pr">${esc(w.price)}</span>` : ''}${o.qty && w.n > 1 ? `<span class="qty">×${w.n}</span>` : ''}</div>${pill(w)}${det ? `<p class="d">${det}</p>` : ''}${o.notes && w.notes ? `<p class="no">${esc(w.notes)}</p>` : ''}${o.pairings && w.pairings ? `<p class="ac"><b>À table</b> ${esc(w.pairings)}</p>` : ''}</article>`;
+  };
+  const picks = sh.pick && !q && !color ? wines.map(w => ({ w, i: winInfo(w) })).filter(x => x.i && x.i.s === 0).sort((a, b) => a.i.hi - b.i.hi || cmpName(a.w, b.w)).slice(0, sh.pickMax || 4).map(x => x.w) : [];
+  const box = picks.length ? `<section class="pickBox" aria-label="À boire en ce moment"><h2>À boire en ce moment</h2><p class="sub2">Prêts maintenant, les plus pressés d'abord</p>${picks.map(card).join('')}</section>` : '';
+  $('#list').innerHTML = box + (shown.length ? keys.map(k => (c.group === 'none' ? '' : `<h2>${esc(c.group === 'color' ? HEAD[k] : k || 'Autres')}</h2>`) + groups.get(k).sort(cmp).map(card).join('')).join('') : `<p class="empty">${wines.length ? 'Aucun vin ne correspond.' : 'La carte est vide pour le moment.'}</p>`);
+  $('#list').classList.toggle('nosheet', sh.sheet === 0);
+  if (typeof afterRender === 'function') afterRender();
+}
+/* ----- graphiques et illustrations de la fiche (réglables : Configuration > Carte Invité) ----- */
+const GM = { wait: ['À attendre', '#4b88c9'], now: ['À boire', '#2f9a55'], peak: ['Apogée', '#d4a82e'], soon: ['À boire vite', '#e2792a'], past: ['Passé', '#6b6b6b'] };
+function gMaturity(w, d) {
+  const src = { win: w.win || d.window || '' }, ys = (String(src.win).match(/\b(19|20)\d{2}\b/g) || []).map(Number); if (!ys.length) return '';
+  const now = new Date().getFullYear(), v = +d.vintage || 0, lo = Math.min(...ys), hi = Math.max(...ys);
+  let a = Math.min(v > 1900 ? v : lo, lo, now), z = Math.max(hi, now); if (ys.length === 1 && /depuis|partir|apr[eè]s|d[eè]s/i.test(src.win)) z = Math.max(now, lo) + 10;
+  z += Math.max(2, Math.round((z - a) * 0.08)); if (z - a < 6) z = a + 6;
+  const n = z - a + 1, cw = 280 / n; let r = '', used = new Set();
+  for (let y = a; y <= z; y++) { const i = winInfo(src, y); if (!i) continue; used.add(i.k); r += `<rect x="${(10 + (y - a) * cw).toFixed(1)}" y="16" width="${(cw + 0.4).toFixed(1)}" height="26" fill="${GM[i.k][1]}"><title>${y} : ${GM[i.k][0]}</title></rect>`; }
+  const st = n > 40 ? 10 : n > 20 ? 5 : n > 10 ? 2 : 1; let tk = ''; for (let y = Math.ceil(a / st) * st; y <= z; y += st) tk += `<text x="${(10 + (y - a + 0.5) * cw).toFixed(1)}" y="58" text-anchor="middle" font-size="11" fill="var(--soft)">${y}</text>`;
+  const tx = 10 + (now - a + 0.5) * cw, cur = winInfo(src);
+  return `<section class="gch"><h3>Maturité</h3><svg viewBox="0 0 300 66" role="img" aria-label="Maturité année par année ; aujourd'hui : ${esc(cur ? ST[cur.k] : '')}">${r}<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="10" y2="48" stroke="var(--ink)" stroke-width="2"/><text x="${tx.toFixed(1)}" y="9" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)">${now}</text>${tk}</svg>
+    <p class="gleg">${Object.keys(GM).filter(k => used.has(k)).map(k => `<span><i style="background:${GM[k][1]}"></i>${GM[k][0]}</span>`).join('')}</p></section>`;
+}
+function gTemp(d) {
+  const ns = (String(d.temp || '').match(/\d+(?:[.,]\d+)?/g) || []).map(x => parseFloat(x.replace(',', '.'))).filter(n => n >= 0 && n <= 30); if (!ns.length) return '';
+  let lo = Math.min(ns[0], ns[1] ?? ns[0]), hi = Math.max(ns[0], ns[1] ?? ns[0]); if (lo === hi) { lo -= 0.5; hi += 0.5; }
+  const A = 2, Z = 22, X = t => 12 + (Math.min(Z, Math.max(A, t)) - A) / (Z - A) * 276, txt = ns.length > 1 ? `${ns[0]}–${ns[1]} °C` : `${ns[0]} °C`; let tk = ''; for (let t = 4; t <= 20; t += 4) tk += `<text x="${X(t).toFixed(1)}" y="52" text-anchor="middle" font-size="11" fill="var(--soft)">${t}°</text>`;
+  return `<section class="gch"><h3>Température de service</h3><svg viewBox="0 0 300 58" role="img" aria-label="Servir à ${esc(txt)}"><defs><linearGradient id="gtg" x1="0" x2="1"><stop offset="0" stop-color="#4b88c9"/><stop offset=".5" stop-color="#d4a82e"/><stop offset="1" stop-color="#c0392b"/></linearGradient></defs>
+    <rect x="12" y="20" width="276" height="10" rx="5" fill="url(#gtg)" opacity=".35"/><rect x="${X(lo).toFixed(1)}" y="16" width="${Math.max(6, X(hi) - X(lo)).toFixed(1)}" height="18" rx="5" fill="url(#gtg)" stroke="var(--ink)" stroke-width="1.5"/>
+    <text x="${((X(lo) + X(hi)) / 2).toFixed(1)}" y="11" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${esc(txt)}</text>${tk}</svg></section>`;
+}
+function gMap(d) { const m = typeof window.franceMini === 'function' ? window.franceMini({ region: d.region, appellation: d.appellation, country: d.country }) : ''; return m ? `<section class="gch"><h3>Origine</h3>${m}</section>` : ''; }
+function gScore(d) {
+  const m = String(d.score || '').match(/(\d+(?:[.,]\d+)?)\s*\/\s*(5|10|20|100)\b/); if (!m) return '';
+  const r = Math.min(1, parseFloat(m[1].replace(',', '.')) / +m[2]) * 10; let p = ''; for (let i = 0; i < 10; i++) { const f = Math.min(1, Math.max(0, r - i)); p += `<rect x="${i * 28 + 1}" y="2" width="24" height="12" rx="3" fill="var(--line)"/><rect x="${i * 28 + 1}" y="2" width="${(24 * f).toFixed(1)}" height="12" rx="3" fill="var(--wine)"/>`; }
+  return `<section class="gch"><h3>Note</h3><svg viewBox="0 0 280 16" role="img" aria-label="Note ${esc(m[0])}">${p}</svg><p class="gleg"><span>${esc(d.score)}</span></p></section>`;
+}
+const PE = { 'Fromage': '🧀', 'Viande rouge': '🥩', 'Viande': '🍖', 'Volaille': '🍗', 'Plat en sauce': '🍲', 'Poisson': '🐟', 'Fruits de mer': '🦪', 'Dessert': '🍰', 'Apéritif': '🥨', 'Pâtes et pizza': '🍝', 'Légumes': '🥗', 'Cuisine épicée': '🌶️', 'Gibier': '🦌', 'Foie gras': '🦆' };
+function gPair(d) { const f = window.Pairing && d.pairings ? window.Pairing.families([d.pairings]) : []; return f.length ? `<section class="gch"><h3>Accords en un coup d'œil</h3><p class="gpair">${f.map(x => `<span><b aria-hidden="true">${PE[x] || '🍽️'}</b>${esc(x)}</span>`).join('')}</p></section>` : ''; }
+function sheetCharts(w, d) {
+  const sh = (data.config && data.config.show) || {}, out = [];
+  if (sh.gMat !== 0) out.push(gMaturity(w, d)); if (sh.gTemp !== 0) out.push(gTemp(d)); if (sh.gMap !== 0) out.push(gMap(d)); if (sh.gScore !== 0) out.push(gScore(d)); if (sh.gPair !== 0) out.push(gPair(d));
+  return out.join('');
+}
+const TITLES = [['score', 'Note'], ['appellation', 'Appellation'], ['region', 'Région'], ['country', 'Pays'], ['grape', 'Cépages'], ['volume', 'Contenance'], ['alcohol', 'Alcool'], ['window', 'À boire'], ['temp', 'Service'], ['price', 'Prix']];
+function openSheet(w) {
+  const d = w.d || w, sheet = $('#sheet');
+  const rows = TITLES.filter(([k]) => d[k]).map(([k, t]) => `<dt>${t}</dt><dd>${esc(k === 'alcohol' && !/%/.test(d[k]) ? d[k] + ' % vol' : d[k])}</dd>`).join('');
+  const pair = String(d.pairings || '').split(/\s*[,;·•\n]\s*/).filter(Boolean);
+  $('#sheetIn').innerHTML = `<div class="top"><h2>${esc(d.name || w.name)}</h2><button class="x" type="button" data-close aria-label="Fermer la fiche">×</button></div>
+    <p class="meta"><span class="dot" style="background:${FILL[d.color] || FILL['']}"></span>${[d.color && d.color.charAt(0).toUpperCase() + d.color.slice(1), d.vintage, d.producer].filter(Boolean).map(esc).join(' · ')}</p>
+    ${d.image ? `<img class="lab" src="${esc(d.image)}" alt="Étiquette" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    ${rows ? `<dl>${rows}</dl>` : ''}
+    ${sheetCharts(w, d)}
+    ${d.tasting ? `<h3>Dégustation</h3><p class="t">${esc(d.tasting)}</p>` : ''}
+    ${pair.length ? `<h3>À table</h3><div class="pair">${pair.map(p => `<span>${esc(p)}</span>`).join('')}</div>` : ''}
+    ${d.rating ? `<h3>Avis</h3><p class="t">${esc(d.rating)}</p>` : ''}
+    ${d.notes ? `<h3>Notes</h3><p class="t">${esc(d.notes)}</p>` : ''}
+    ${w.k && data.config.opts && data.config.opts.guestpick ? `<div class="pkBox"><input id="pkWho" type="text" maxlength="30" placeholder="Votre prénom (facultatif)" value="${esc(LS.get('caveWho', ''))}" autocomplete="given-name"><button type="button" id="pkBtn" data-k="${esc(w.k)}" class="${myPicks()[w.k] ? 'on' : ''}">${myPicks()[w.k] ? '★ Sélectionné : retirer' : '⭐ Sélectionner ce vin'}</button><p class="pkMsg" id="pkMsg" aria-live="polite">${myPicks()[w.k] ? 'Votre hôte voit que ce vin vous plaît.' : 'Pour signaler à votre hôte le vin que vous aimeriez boire.'}</p></div>` : ''}`;
+  if (!sheet.open) openD(sheet);
+  sheet.scrollTop = 0;
+  if (typeof afterSheet === 'function') afterSheet(w);
+}
+const DLGS = ['#statSheet', '#infoSheet', '#cmpSheet', '#surpSheet', '#helpSheet', '#gearSheet', '#accSheet', '#mapSheet', '#sheet'];
+function openD(d) { if (typeof d === 'string') d = $(d); if (!d.open) { d.showModal(); try { history.pushState({ dlg: 1 }, ''); } catch {} } }
+function closeD(d) { if (typeof d === 'string') d = $(d); if (d.open) { d.close(); if (history.state && history.state.dlg) try { history.back(); } catch {} } }
+function closeSheet() { closeD('#sheet'); }
+$('#sheet').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === $('#sheet')) closeSheet(); });
+$('#sheet').addEventListener('cancel', e => { e.preventDefault(); closeSheet(); });
+window.addEventListener('popstate', () => { for (const id of DLGS) { const d = $(id); if (d.open) { d.close(); break; } } });
+$('#list').addEventListener('click', e => { const c = e.target.closest('.wine'); if (c && typeof cmpPick === 'function' && data.wines[+c.dataset.k] && cmpPick(+c.dataset.k)) return; if (c && !$('#list').classList.contains('nosheet') && data.wines[+c.dataset.k]) openSheet(data.wines[+c.dataset.k]); });
+$('#list').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.wine')) { e.preventDefault(); e.target.click(); } });
+function chips() {
+  const ws = data.wines.filter(listOk), have = ORDER.filter(k => ws.some(w => (w.color || '') === k));
+  $('#bar').hidden = data.wines.length < 2;
+  $('#chips').innerHTML = [['', 'Tous', ws.length], ...have.map(k => [k, LABEL[k], ws.filter(w => (w.color || '') === k).length])]
+    .map(([k, t, n]) => `<button class="chip" type="button" data-c="${esc(k)}" aria-pressed="${color === k}">${t}<small>${n}</small></button>`).join('');
+}
+async function load() {
+  const r = await fetch('/api/menu', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status);
+  data = await r.json();
+  const c = data.config; $('#title').textContent = c.title; document.title = c.title; $('#sub').textContent = c.subtitle; $('#sub').hidden = !c.subtitle;
+  { const r = document.documentElement; if (c.skinEff) r.dataset.skin = c.skinEff; else delete r.dataset.skin; r.dataset.theme = c.theme === 'dark' || c.theme === 'light' ? c.theme : ''; if (!r.dataset.theme) delete r.dataset.theme;
+    if (c.accent) { const n = parseInt(c.accent.slice(1), 16), L = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; r.style.setProperty('--wine', c.accent); r.style.setProperty('--chipOn', c.accent); r.style.setProperty('--chipInk', L > 0.6 ? '#1a0c11' : '#fff'); } else ['--wine', '--chipOn', '--chipInk'].forEach(p => r.style.removeProperty(p));
+    $('#intro').textContent = c.intro || ''; $('#intro').hidden = !c.intro; $('#footnote').textContent = c.footer || ''; $('#footnote').hidden = !c.footer;
+ }
+  if (data.config.group !== 'color') color = '';
+  const sh = c.show || {};
+  chips(); render(); pkSync(); $('#accGo').hidden = !data.wines.length || sh.accord === 0; $('#mapGo').hidden = !mapBottles().length || sh.fmap === 0; $('#q').hidden = sh.search === 0; $('#chips').hidden = sh.chips === 0 || $('#chips').hidden;
+  if (typeof afterLoad === 'function') afterLoad();
+  if (sh.chips === 0 || sh.search === 0 || sh.accord === 0 || sh.fmap === 0) $('#bar').hidden = data.wines.length < 2 || (sh.chips === 0 && sh.search === 0 && sh.accord === 0 && sh.fmap === 0);
+}
+$('#chips').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; color = b.dataset.c; chips(); render(); });
+$('#q').addEventListener('input', e => { qRaw = e.target.value.trim(); q = norm(qRaw); render(); });
+
+/* ── Accord mets-vins inversé : un plat → les 3 meilleurs vins de la carte ── */
+window.windowState = b => { const t = String(b.window || ''), ys = (t.match(/\b(19|20)\d{2}\b/g) || []).map(Number), y = new Date().getFullYear(); if (!ys.length) return null; let lo, hi; if (ys.length >= 2) { lo = Math.min(...ys); hi = Math.max(...ys); } else if (/avant|jusqu/i.test(t)) { lo = 0; hi = ys[0]; } else if (/depuis|partir|apr[eè]s|d[eè]s/i.test(t)) { lo = ys[0]; hi = 9999; } else lo = hi = ys[0]; return y < lo ? 1 : y > hi ? -1 : 0; };
+const acc = $('#accSheet');
+$('#accChips').innerHTML = Accord.groups.map(g => `<b>${esc(g)}</b><div>${Accord.catalog.filter(d => d.g === g).map(d => `<button type="button" class="chip alt" data-d="${esc(d.n)}">${esc(d.n)}</button>`).join('')}</div>`).join('');
+const qual = s => s >= 80 ? 'Excellent' : s >= 65 ? 'Très bon' : s >= 50 ? 'Correct' : 'Limite';
+function accRun(t) {
+  t = String(t || '').trim(); if (!t) return; $('#accQ').value = t;
+  const list = data.wines.map((w, i) => Object.assign({}, w.d || {}, { window: w.win || (w.d && w.d.window) || '', id: i, status: 'in', name: w.name, color: w.color || (w.d && w.d.color) || '' }));
+  const r = Accord.suggest(t, list), d = r.dish;
+  const lab = ['', 'très léger', 'léger', 'moyen', 'puissant', 'très puissant'][Math.round(d.w)];
+  const pills = ['Plat ' + lab, d.fat >= 2 && 'Gras', d.acid >= 2 && 'Acide', d.spice >= 2 && 'Épicé', d.sweet >= 2 && 'Sucré', d.smoke >= 1 && 'Grillé ou fumé', d.earthy && 'Sous-bois', d.fish && 'Poisson'].filter(Boolean);
+  let h = `<h3>${esc(d.name)}</h3><div class="pills">${pills.map(p => `<span>${esc(p)}</span>`).join('')}</div>${d.known ? '' : '<p class="empty" style="padding:10px 0 0;text-align:left">Plat non reconnu : précisez l\'ingrédient principal (poulet, saumon, fromage…).</p>'}
+    <h3>Style de vin recherché</h3><ul>${r.styles.map(s => `<li>${esc(s.n)}</li>`).join('')}</ul>
+    <details><summary style="color:var(--soft);cursor:pointer">Règles appliquées</summary><ul>${r.rules.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`;
+  h += r.top.length ? `<h3>${r.top.length > 1 ? 'Nos ' + r.top.length + ' meilleurs choix' : 'Notre meilleur choix'}</h3>` + r.top.map((x, i) => {
+    const b = x.b, why = x.why.filter(y => y.txt).sort((p, q2) => Math.abs(q2.pts) - Math.abs(p.pts)).slice(0, 3);
+    return `<article class="aw" tabindex="0" role="button" data-k="${b.id}" aria-label="${esc(b.name)} : voir la fiche"><div class="rk">${i + 1}</div><div class="bd"><h4>${esc(b.name)}</h4><div class="sm">${[b.appellation, b.vintage, b.producer].filter(Boolean).map(esc).join(' · ')}</div><div class="bar2"><i style="width:${x.score}%"></i></div><div class="sm"><b>${qual(x.score)}</b> · ${x.score} %</div><ul class="why">${why.map(y => `<li class="${y.ok ? 'ok' : 'ko'}">${esc(y.txt)}</li>`).join('')}</ul></div></article>`;
+  }).join('') : '<p class="empty">Aucun vin à proposer.</p>';
+  $('#accOut').innerHTML = h;
+}
+$('#accGo').addEventListener('click', () => openD(acc));
+$('#accForm').addEventListener('submit', e => { e.preventDefault(); accRun($('#accQ').value); });
+$('#accChips').addEventListener('click', e => { const c = e.target.closest('[data-d]'); if (c) { accRun(c.dataset.d); $('#accOut').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+$('#accOut').addEventListener('click', e => { const c = e.target.closest('.aw'); if (c && data.wines[+c.dataset.k]) { acc.close(); openSheet(data.wines[+c.dataset.k]); } });
+$('#accOut').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.aw')) { e.preventDefault(); e.target.click(); } });
+acc.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === acc) acc.close(); });
+
+
+/* ── Sélection d'un vin par l'invité : signalée à l'hôte, mémorisée sur ce téléphone ── */
+function pkSync() {
+  const c = data.config.opts && data.config.opts.guestpick, mine = myPicks(), n = Object.keys(mine).filter(k => data.wines.some(w => w.k === k)).length;
+  const b = $('#pkGo'); b.hidden = !c || !n; b.textContent = onlyPicks ? 'Voir toute la carte' : '★ Ma sélection (' + n + ')';
+}
+$('#pkGo').addEventListener('click', () => { onlyPicks = !onlyPicks; render(); pkSync(); });
+$('#sheetIn').addEventListener('click', async e => {
+  const bt = e.target.closest('#pkBtn'); if (!bt || bt.disabled) return;
+  const k = bt.dataset.k, mine = myPicks(), on = !mine[k], who = ($('#pkWho').value || '').trim().slice(0, 30), msg = $('#pkMsg');
+  LS.set('caveWho', who); bt.disabled = true; msg.textContent = 'Envoi…';
+  try {
+    const r = await fetch('/api/menu/pick', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k, cid: myCid(), who, on, linked: !!(window.cpLinked && window.cpLinked(k)) }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Erreur ' + r.status);
+    if (on) mine[k] = 1; else delete mine[k]; LS.set('cavePicks', mine);
+    bt.classList.toggle('on', on); bt.textContent = on ? '★ Sélectionné : retirer' : '⭐ Sélectionner ce vin'; msg.textContent = on ? 'C\'est noté : votre hôte voit que ce vin vous plaît.' : 'Vin retiré de votre sélection.';
+    render(); pkSync();
+  } catch (err) { msg.textContent = 'Impossible pour le moment : ' + err.message; } finally { bt.disabled = false; }
+});
+/* ── Carte de France : mêmes bulles par région / appellation que sur le tableau de bord ── */
+const mapBottles = () => data.wines.map((w, i) => { const d = w.d || {}; return { id: i, name: w.name, vintage: w.vintage || d.vintage || '', appellation: w.appellation || d.appellation || '', region: w.region || d.region || '', country: w.country || d.country || '', producer: w.producer || d.producer || '' }; }).filter(b => b.region || b.appellation || b.country);
+const mapDlg = $('#mapSheet');
+$('#mapGo').addEventListener('click', () => { openD(mapDlg); if (window.franceMap) window.franceMap($('#frMap'), mapBottles(), 'vin'); });
+mapDlg.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === mapDlg) return mapDlg.close(); const li = e.target.closest('li[data-id]'); if (li && data.wines[+li.dataset.id]) { mapDlg.close(); openSheet(data.wines[+li.dataset.id]); } });
+mapDlg.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[data-id]')) { e.preventDefault(); e.target.click(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load().catch(() => {}); });
+document.addEventListener('DOMContentLoaded', () => load().catch(e => { $('#list').innerHTML = `<p class="empty">Impossible de charger la carte (${esc(e.message)}).</p>`; }));
+</script>
+<script src="carte-plus.js"></script>
+<button id="toTop" type="button" aria-label="Remonter en haut de la carte">↑</button>
+<script>
+/* confort smartphone : les actions suivent la barre, flèche de retour en haut, aide au défilement des filtres */
+(() => {
+  const $ = s => document.querySelector(s), bar = $('#bar'), acts = $('#acts'), top = $('#toTop'), chips = $('#chips');
+  const sync = () => { acts.hidden = bar.hidden; };
+  new MutationObserver(sync).observe(bar, { attributes: true, attributeFilter: ['hidden'] }); sync();
+  addEventListener('scroll', () => top.classList.toggle('on', scrollY > innerHeight * 1.2), { passive: true });
+  top.onclick = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  const fade = () => chips.classList.toggle('fade', chips.scrollWidth > chips.clientWidth + 4 && chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 4);
+  chips.addEventListener('scroll', fade, { passive: true }); addEventListener('resize', fade); new MutationObserver(fade).observe(chips, { childList: true }); fade();
+})();
+</script>
+</body>
+</html>

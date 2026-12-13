@@ -1,0 +1,11 @@
+DomoCave
+© 2026 Aymeric Barthaux-Pavlin
+
+Ce logiciel est distribué sous licence GNU Affero General Public License, version 3 uniquement (AGPL-3.0-only).
+Le texte complet figure dans le fichier LICENSE du dépôt GitHub et sur https://www.gnu.org/licenses/agpl-3.0.html
+
+Résumé (il ne remplace pas le texte de la licence) : vous pouvez utiliser, étudier, modifier et partager DomoCave.
+Si vous proposez une version modifiée à d'autres utilisateurs, y compris comme service en ligne, vous devez leur donner
+accès au code source de cette version, sous la même licence.
+
+This software is licensed under the GNU Affero General Public License v3.0 only. See the LICENSE file or the URL above.

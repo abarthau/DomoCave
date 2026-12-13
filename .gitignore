@@ -1,0 +1,21 @@
+# Données personnelles : ne jamais publier
+data.json
+data.json.tmp
+data/
+logs/
+backups/
+sessions.json
+import-*.json
+# Local
+node_modules/
+installer/build/
+scripts/nas-path.txt
+*.lnk
+node.exe
+.env
+.DS_Store
+Thumbs.db
+
+# Outil de test personnel (non publie)
+scripts/deploy-nas.bat
+scripts/deploy-nas.ps1

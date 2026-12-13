@@ -1,0 +1,495 @@
+<!doctype html>
+<!-- © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0. -->
+<html lang="fr">
+<head>
+<script>try{var c=JSON.parse(localStorage.getItem("caveCfg")||"{}");if(c.theme==="light"||c.theme==="dark")document.documentElement.dataset.theme=c.theme;if(c.skin)document.documentElement.dataset.skin=c.skin}catch(e){}</script>
+<meta charset="utf-8">
+<script src="i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DomoCave</title>
+<meta name="author" content="Aymeric Barthaux-Pavlin">
+<meta name="copyright" content="© 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="skins.css">
+</head>
+<body>
+<a class="skip" href="#main">Aller au contenu</a>
+<header class="top">
+  <h1><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop class="l1" offset="0"/><stop class="l2" offset="1"/></linearGradient></defs><rect class="lt" width="64" height="64" rx="15" fill="url(#lg)"/><path class="la" d="M11 30 32 11l21 19v23H11z"/><path class="lc" d="M24 28h16c0 9-3 15-8 15s-8-6-8-15z"/><path class="lg2" d="M24.6 33h14.8c-.9 5.3-3.4 8.6-7.4 8.6s-6.5-3.3-7.4-8.6z"/><path class="ls" d="M32 43v7M26 51h12"/></svg><span>Domo<span class="cvV">Cave</span></span></h1>
+  <span id="count" class="muted"></span>
+  <button type="button" id="topToggle" class="btnlike topToggle" aria-expanded="false" aria-controls="topActs" title="Afficher ou replier les boutons (actualiser, configuration, carte, QR code, accord, aide)"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
+  <div id="topActs" class="topActs">
+  <details class="recMenu" id="recMenu"><summary class="btnlike" title="Invités, accords mets-vins, carte et QR code"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10l-.7 7a4.3 4.3 0 0 1-8.6 0z"/><path d="M12 14.3V21"/><path d="M8.5 21h7"/></svg>Réceptions <b id="recN"></b><svg class="ico chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="recPanel">
+      <button class="mi" id="pickBtn" type="button" hidden title="Vins sélectionnés par vos invités sur la Carte Invité"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>Sélection invités</span> <b id="pickN"></b></button>
+      <button class="mi" id="gtBtn" type="button" title="Vos invités habituels et leurs goûts : la Carte Invité leur propose des vins adaptés"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.6a3.2 3.2 0 0 1 0 6.1"/><path d="M18 14.2A6 6 0 0 1 21 20"/></svg><span>Invités &amp; goûts</span> <b></b></button>
+      <button class="mi" id="accBtn" type="button" title="Quel vin pour quel plat ? Les 3 meilleures bouteilles de votre cave"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v7a2 2 0 0 0 2 2v9"/><path d="M10 3v7a2 2 0 0 1-2 2"/><path d="M8 3v5"/><path d="M17 3c-2 1.500-3 4-3 7 0 1.500 1 2 3 2v9"/></svg><span>Accord mets-vins</span></button>
+      <a class="mi" href="carte.html" target="_blank" rel="noopener"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6"/><path d="M9 12h6"/></svg><span>Carte des vins</span></a>
+      <button class="mi" type="button" data-qr="/carte_des_vins.html" title="QR code : carte des vins pour téléphone, sans prix"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3"/><path d="M21 14v.01"/><path d="M14 21h3"/><path d="M21 17v4"/></svg><span>QR code</span></button>
+    </div></details>
+  <button class="btnlike" id="cfgBtn" type="button" title="Thème, sauvegarde, mot de passe, journal…"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configuration</button>
+  <button class="btnlike" id="helpBtn" type="button" title="Aide : décrit toutes les parties de l'appli (touche ?)"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"/><path d="M12 17v.01"/></svg>Aide</button>
+  </div>
+  <input id="search" type="search" placeholder="Vin, domaine, plat (fromage, viande en sauce…)" aria-label="Chercher un vin ou un accord avec un plat">
+  <details class="meMenu" id="meMenu"><summary class="meBtn" title="Profil et session" aria-label="Profil et session"><img id="meImg" alt="" hidden><svg id="meIco" class="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></summary>
+    <div class="recPanel meP"><div class="meName" id="meName" hidden></div>
+      <button class="mi" id="meProf" type="button"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Profil et sécurité</span></button>
+      <button class="mi" id="meOut" type="button" hidden><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg><span>Se déconnecter</span></button>
+    </div></details>
+</header>
+
+<div id="secBanner" class="secBanner" role="alert" hidden></div>
+<main id="main" tabindex="-1">
+  <aside>
+    <section class="card" id="scanCard" data-open="0">
+      <div class="scanbar">
+        <button type="button" id="scanMenu" class="scanmenu" aria-expanded="false" aria-controls="scanBody">Scanner <span class="chev" aria-hidden="true">▾</span></button>
+        <button id="toggleScan" class="primary">Démarrer la caméra</button>
+      </div>
+      <div id="scanResult" class="scanres" role="status" aria-live="polite" hidden></div>
+      <span id="scanState" class="muted"></span>
+      <div class="video-wrap"><video id="video" muted playsinline></video><canvas id="overlay"></canvas></div>
+      <div id="scanBody" hidden>
+        <div class="row"><select id="camSelect" aria-label="Caméra"><option value="">Caméra par défaut</option></select></div>
+        <div class="row"><select id="engineSelect" aria-label="Lecteur de code-barres">
+          <option value="auto">Lecteur : automatique</option>
+          <option value="builtin">Lecteur : intégré à l'appli</option>
+          <option value="native">Lecteur : natif du navigateur</option>
+        </select></div>
+        <details id="camTune" class="tune"><summary>Réglages de l'image (contraste, luminosité…)</summary>
+          <label>Contraste logiciel
+            <select id="softContrast"><option value="auto">Automatique (recommandé)</option><option value="strong">Renforcé</option><option value="off">Désactivé</option></select></label>
+          <div id="camCtl" class="muted">Démarrez la caméra pour voir les réglages qu'elle propose.</div>
+          <button type="button" id="tuneReset">Réinitialiser les réglages</button>
+        </details>
+        <div class="row">
+          <button id="snap">Capturer et analyser</button>
+          <label class="btnlike">Analyser une photo…<input id="photo" type="file" accept="image/*" hidden></label>
+        </div>
+        <div class="row">
+          <button id="labelSnap">Lire l'étiquette (caméra)</button>
+          <label class="btnlike">Étiquette : photo…<input id="labelPhoto" type="file" accept="image/*" hidden></label>
+        </div>
+        <p id="scanDiag" class="muted"></p>
+        <div class="row">
+          <input id="manual" inputmode="numeric" placeholder="Code-barres à la main">
+          <button id="manualGo">Chercher</button>
+        </div>
+      </div>
+      <button id="noCode" class="link">Ajouter une bouteille sans code-barres</button>
+    </section>
+    <section class="card" id="panel">
+      <p class="muted">Scannez une bouteille (menu « Scanner » ci-dessus) ou cliquez sur une bouteille de la cave : sa fiche s'affichera ici.</p>
+    </section>
+  </aside>
+
+  <div id="split" class="split" role="separator" aria-orientation="vertical" aria-label="Redimensionner les volets : glisser, ou flèches gauche/droite ; double-clic pour réinitialiser" tabindex="0">
+    <button type="button" id="splL" class="sbtn" aria-label="Déplacer vers la gauche">‹</button>
+    <button type="button" id="splR" class="sbtn" aria-label="Déplacer vers la droite">›</button>
+  </div>
+
+  <section id="cave">
+    <div class="vrow">
+      <div class="viewbar" role="tablist" aria-label="Affichage">
+        <button id="vDash" role="tab" class="on" aria-selected="true">Tableau de bord</button>
+        <button id="vRacks" role="tab" aria-selected="false">Casiers</button>
+        <button id="vTable" role="tab" aria-selected="false">Tableau</button>
+      </div>
+      <div id="sizeWrap" class="size" hidden><label>Couleur des bouteilles <select id="slotMode" aria-label="Colorer les bouteilles selon"><option value="color">Couleur du vin</option><option value="mature">Maturité (à boire…)</option></select></label> <label>Taille des casiers <input id="slotSize" type="range" min="15" max="200" step="5" value="100" aria-label="Taille des casiers"></label> <output id="zoomVal">100 %</output> <button type="button" id="zoomAll" title="Réduit les casiers pour tous les voir d'un coup">Tout voir</button> <button type="button" id="zoom100" title="Taille normale">100 %</button></div>
+    </div>
+    <div id="pickBanner" hidden></div>
+    <div id="dashView"></div>
+    <div id="matLegend" class="matLegend" hidden></div>
+    <div id="racks" hidden></div>
+    <button id="addRack" hidden>Ajouter un casier</button> <button id="optRack" hidden title="Propose un meilleur rangement : regroupement par appellation, vins à boire vite en haut…">💡 Optimiser le rangement</button>
+    <div id="tableView" hidden></div>
+  </section>
+</main>
+
+<dialog id="resultDialog" aria-labelledby="resultTitle">
+  <h2 id="resultTitle"></h2>
+  <ul id="resultLines"></ul>
+  <div id="resultActions" class="actions"></div>
+  <button id="resultOk" class="primary">OK</button>
+</dialog>
+<dialog id="bulkDialog"><h3>Actualiser les informations</h3><div id="bulkBody"></div><p><button type="button" id="bulkClose">Fermer</button></p></dialog>
+<dialog id="cfgDialog" aria-labelledby="cfgTitle"><h3 id="cfgTitle">Configuration</h3>
+<nav class="tabs cfgNav" role="tablist" aria-orientation="vertical" aria-label="Rubriques de configuration">
+  <input type="search" id="cfgFind" placeholder="Chercher une rubrique…" aria-label="Chercher une rubrique de configuration" autocomplete="off">
+  <div class="cfgGrp" role="presentation">Application</div>
+  <button type="button" role="tab" data-tab="gen" data-k="thème habillage skin couleurs vue ouverture bip son qr adresse réinitialiser affichage" aria-selected="false">Général</button>
+  <button type="button" role="tab" data-tab="dash" data-k="indicateurs cartes ordre colonnes compact" aria-selected="false">Tableau de bord</button>
+  <button type="button" role="tab" data-tab="fiche" data-k="graphiques fiche détails" aria-selected="false">Fiche du vin</button>
+  <button type="button" role="tab" data-tab="rstat" data-k="statistiques casiers" aria-selected="false">Casiers</button>
+  <button type="button" role="tab" data-tab="shop" data-k="courses achats seuil" aria-selected="false">Liste de course</button>
+  <div class="cfgGrp" role="presentation">Cave et données</div>
+  <button type="button" role="tab" data-tab="data" data-k="sauvegarde export import restaurer actualiser recherche web catalogue codes-barres région appellation anomalies doublons" aria-selected="false">Données</button>
+  <button type="button" role="tab" data-tab="bin" data-k="corbeille supprimées récupérer" aria-selected="false">Benne à verre</button>
+  <button type="button" role="tab" data-tab="clim" data-k="jeedom température hygrométrie capteur" aria-selected="false">Climat</button>
+  <div class="cfgGrp" role="presentation">Partage</div>
+  <button type="button" role="tab" data-tab="menu" data-k="invités carte téléphone statistiques sélection goûts accueil titre skin" aria-selected="false">Carte Invité</button>
+  <button type="button" role="tab" data-tab="wid" data-k="jeedom home assistant hass iframe domotique capteurs" aria-selected="false">Widget</button>
+  <div class="cfgGrp" role="presentation">Système</div>
+  <button type="button" role="tab" data-tab="ai" data-k="gemini claude clé recherche automatique" aria-selected="false">IA</button>
+  <button type="button" role="tab" data-tab="sec" data-k="mot de passe accès login connexion identifiant photo profil avatar déconnexion session" aria-selected="false">Profil et sécurité</button>
+  <button type="button" role="tab" data-tab="diag" data-k="serveur journal logs info niveau" aria-selected="false">Diagnostic</button>
+  <button type="button" role="tab" data-tab="ver" data-k="mise à jour fichiers date serveur redémarrer" aria-selected="false">Version et fichiers</button>
+  <p class="muted sm" id="cfgNone" hidden>Aucune rubrique ne correspond.</p>
+</nav>
+<section data-panel="gen">
+  <p><b>Habillage</b> <span class="muted">(couleurs et style de l'application, mémorisé dans ce navigateur)</span></p>
+  <div class="skinGrid" id="skinGrid" role="group" aria-label="Habillage"></div>
+  <p><label>Langue de l'application<br><select id="cfgLang"></select></label></p>
+  <p><label>Thème<br><select id="cfgTheme"><option value="auto">Automatique (suit l'appareil)</option><option value="light">Clair</option><option value="dark">Sombre</option></select></label></p>
+  <p><label><input type="checkbox" id="cfgDon"> Afficher le lien « Soutenir DomoCave » en bas de page</label></p>
+  <p><label>Vue à l'ouverture<br><select id="cfgView"><option value="dash">Tableau de bord</option><option value="racks">Casiers</option><option value="table">Tableau</option></select></label></p>
+  <p><label><input type="checkbox" id="cfgBeep"> Bip sonore quand un code-barres est lu</label></p>
+  <p><label>Carte des vins : adresse du serveur pour le QR code<br><input type="text" id="cfgBase" placeholder="http://192.168.1.20:3000 (vide = adresse détectée)"></label></p>
+  <p class="muted"><small>Ces réglages sont mémorisés dans ce navigateur.</small></p>
+  <p><button type="button" id="cfgReset">Réinitialiser l'affichage (colonnes, volets, tailles)</button></p>
+</section>
+<section data-panel="data" hidden>
+  <p><b>Compléter les fiches</b><br><small class="muted">Recherche automatique sur le web (appellation, cépages, fenêtre de dégustation…) pour toute la cave.</small></p>
+  <p><button type="button" id="bulkBtn" class="cfgBig"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12A9 9 0 0 1 18.5 5.8L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>Actualiser les informations de la cave…</button></p>
+  <hr>
+  <p class="muted">Un seul fichier contient les bouteilles, les casiers, la base locale des codes-barres et la carte publiée.</p>
+  <p><a class="btnlike" id="bkDown" href="/api/backup" download>Télécharger une sauvegarde</a></p>
+  <div class="bkBox" id="anoCfgBox"><h4>Recherche d'anomalies</h4><p class="muted">Contrôle local (sans IA ni internet) de toutes les fiches en cave : valeurs impossibles, incohérences, prix hors fourchette, doublons… Les corrections se valident une par une ou en lot.</p><p><button type="button" class="btnlike" id="anoCfgOpen">Ouvrir le traitement des anomalies</button></p></div>
+  <div class="bkBox" id="smbBox">
+    <h4>Sauvegarde sur un partage Samba (NAS)</h4>
+    <p class="muted">Envoie une copie des données (bouteilles, casiers, carte) dans un dossier partagé de votre NAS ou de votre PC. Le serveur de l'appli se connecte lui-même au partage : le NAS doit être joignable depuis lui.</p>
+    <p id="smbClient" class="muted" role="status"></p>
+    <div class="smbGrid">
+      <label>Adresse du NAS<input type="text" id="smbHost" placeholder="192.168.1.180" autocomplete="off" spellcheck="false"></label>
+      <label>Port<input type="number" id="smbPort" value="445" min="1" max="65535"></label>
+      <label>Nom du partage<input type="text" id="smbShare" placeholder="backup" autocomplete="off" spellcheck="false"></label>
+      <label>Sous-dossier (facultatif)<input type="text" id="smbDir" placeholder="cave-a-vin" autocomplete="off" spellcheck="false"></label>
+      <label>Utilisateur<input type="text" id="smbUser" autocomplete="off" spellcheck="false"></label>
+      <label>Mot de passe<input type="password" id="smbPass" autocomplete="new-password"></label>
+      <label>Domaine (facultatif)<input type="text" id="smbDomain" placeholder="WORKGROUP" autocomplete="off" spellcheck="false"></label>
+      <label>Version SMB<select id="smbProto"><option value="">Automatique</option><option value="SMB3">SMB 3</option><option value="SMB2">SMB 2</option><option value="NT1">SMB 1 (ancien NAS)</option></select></label>
+      <label>Copies à conserver sur le partage<input type="number" id="smbKeep" min="0" max="365" value="30"></label>
+    </div>
+    <p><label>Phrase de chiffrement des copies (facultatif)<br><input type="password" id="smbEnc" autocomplete="new-password" placeholder="8 caractères minimum"></label> <button type="button" id="smbEncClear" hidden>Ne plus chiffrer</button><br><small class="muted">Les copies envoyées sur le NAS sont alors chiffrées (AES-256). <b>Sans cette phrase, elles sont irrécupérables</b> : notez-la ailleurs. Elle sert à la restauration (Configuration &gt; Données &gt; Restaurer).</small></p>
+    <p class="muted"><small>Utilisateur vide = accès invité. « 0 » copie conservée = ne jamais supprimer. Seules les copies « domocave-….json » (ou « cavino-….json » / « ma-cave-….json » pour les anciennes) les plus anciennes sont supprimées.</small></p>
+    <p><label><input type="checkbox" id="smbAuto"> Envoyer automatiquement une copie chaque jour</label></p>
+    <p><button type="button" class="primary" id="smbSave">Enregistrer</button> <button type="button" id="smbTest">Tester la connexion</button> <button type="button" id="smbNow">Envoyer une sauvegarde maintenant</button> <button type="button" id="smbInstall" hidden>Installer le client Samba</button></p>
+    <p id="smbMsg" class="muted" role="status"></p>
+    <ul id="smbSteps" class="smbSteps" hidden></ul>
+    <p id="smbLast" class="muted"></p>
+  </div>
+  <div class="bkBox">
+    <h4>Restaurer ou importer un fichier</h4>
+    <p class="muted">Pour récupérer une sauvegarde ou ajouter une liste de vins (fichier .json). Une copie de la cave actuelle est conservée avant toute modification.</p>
+    <p><label class="btnlike" for="bkFile">1. Choisir le fichier…</label><input type="file" id="bkFile" accept="application/json,.json" class="visually-hidden"> <span id="bkName" class="muted"></span></p>
+    <p id="bkInfo" class="muted" hidden></p>
+    <div id="bkMode" hidden>
+      <p><b>2. Que faire de ce fichier ?</b></p>
+      <div class="bkChoices">
+        <button type="button" class="bkChoice" id="bkMerge"><b>Fusionner</b><span>Ajoute au contenu actuel. Vos bouteilles et casiers restent ; seules les bouteilles absentes sont ajoutées. À choisir pour importer une liste.</span></button>
+        <button type="button" class="bkChoice danger" id="bkReplace"><b>Remplacer</b><span>Efface la cave actuelle et la remplace par le fichier. À choisir seulement pour revenir à une ancienne sauvegarde.</span></button>
+      </div>
+      <p id="bkRes" class="muted" aria-live="polite"></p>
+    </div>
+  </div>
+  <hr>
+  <p><b>Sauvegardes automatiques du serveur</b></p>
+  <p><label><input type="checkbox" id="cfgAuto"> Une sauvegarde par jour</label> · <label>garder les <input type="number" id="cfgKeep" min="1" max="365" class="w45"> dernières</label></p>
+  <div id="cfgBackups" class="muted"></div>
+  <hr>
+  <p><button type="button" id="cfgCat">Base locale des codes-barres…</button></p>
+  <p><b>Région et appellation</b><br><small class="muted">Anciennes fiches : quand le champ « Région » contient en fait une appellation connue (Chinon, Pauillac…), la déplacer vers « Appellation » et renseigner la vraie région (Val de Loire, Bordeaux…).</small></p>
+  <p><button type="button" id="cfgSplit">Séparer région et appellation…</button> <span id="cfgSplitMsg" class="muted"></span></p>
+</section>
+<section data-panel="ai" hidden>
+  <p><label>Recherche automatique des informations sur les vins<br><select id="aiProvider"><option value="auto">Automatique (Gemini s'il a une clé, sinon Claude)</option><option value="gemini">Toujours Gemini</option><option value="claude">Toujours Claude</option><option value="none">Aucune (copier-coller uniquement)</option></select></label></p>
+  <fieldset class="aibox"><legend>Gemini (Google)</legend>
+    <p><label>Clé API<br><input type="password" id="aiGKey" autocomplete="new-password" placeholder="Clé API Gemini"></label></p>
+    <p class="muted"><small id="aiGState"></small> <button type="button" id="aiGClear" hidden>Supprimer la clé</button></p>
+    <p><label>Modèle<br><input type="text" id="aiGModel" autocomplete="off"></label></p>
+    <p><button type="button" id="aiGTest">Tester Gemini</button> <small class="muted" id="aiGMsg"></small></p>
+    <p class="muted"><small>Offre gratuite avec quota : clé sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Sert à la recherche web des fiches.</small></p>
+  </fieldset>
+  <fieldset class="aibox"><legend>Claude (Anthropic)</legend>
+    <p><label>Clé API<br><input type="password" id="aiCKey" autocomplete="new-password" placeholder="Clé API Anthropic"></label></p>
+    <p class="muted"><small id="aiCState"></small> <button type="button" id="aiCClear" hidden>Supprimer la clé</button></p>
+    <p><label>Modèle<br><input type="text" id="aiCModel" autocomplete="off"></label></p>
+    <p><button type="button" id="aiCTest">Tester Claude</button> <small class="muted" id="aiCMsg"></small></p>
+    <p class="muted"><small>Offre payante à l'usage : clé sur <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Sert à la recherche web des fiches et à la lecture des étiquettes en photo.</small></p>
+  </fieldset>
+  <fieldset class="aibox"><legend>Copilot (Microsoft) et accès web</legend>
+    <p class="muted"><small>Copilot n'a pas d'API gratuite pour les particuliers : il s'utilise par copier-coller (l'appli copie la question, vous la collez dans Copilot, puis vous collez sa réponse). Gemini peut aussi s'utiliser ainsi, sans clé.</small></p>
+    <p><label>Adresse de Copilot<br><input type="text" id="aiCopilot" placeholder="https://copilot.microsoft.com/"></label></p>
+    <p><label>Adresse web de Gemini<br><input type="text" id="aiGWeb" placeholder="https://gemini.google.com/app"></label></p>
+    <p><label>Assistant proposé en premier<br><select id="aiAssistant"><option value="gemini">Gemini</option><option value="copilot">Copilot</option></select></label></p>
+  </fieldset>
+  <p><button type="button" class="primary" id="aiSave">Enregistrer</button> <span id="aiMsg" class="muted"></span></p>
+  <p class="muted"><small>Les clés sont conservées sur le serveur (fichier ai.json, jamais dans les sauvegardes ni le journal). Elles remplacent celles des variables d'environnement.</small></p>
+</section>
+<section data-panel="clim" hidden>
+  <p class="muted">Lit la température et l'hygrométrie de la cave dans Jeedom, les enregistre régulièrement et les affiche sur le tableau de bord. Dans Jeedom : <i>Réglages → Système → Configuration → API</i> (clé API), et l'identifiant de chaque commande est visible dans <i>Outils → Équipements</i> (colonne de la commande, ou icône ⚙ de la commande).</p>
+  <p><label>Adresse de Jeedom<br><input type="text" id="jeeUrl" placeholder="http://192.168.1.10" autocomplete="off"></label></p>
+  <p><label>Clé API<br><input type="password" id="jeeKey" autocomplete="new-password" placeholder="Clé API Jeedom"></label> <small class="muted" id="jeeKeyState"></small></p>
+  <p class="jeerow"><label>ID commande température<br><input type="text" inputmode="numeric" id="jeeTemp" placeholder="ex. 1234"></label> <label>ID commande hygrométrie<br><input type="text" inputmode="numeric" id="jeeHum" placeholder="ex. 1235"></label></p>
+  <p class="jeerow"><label>Température idéale (°C)<br><input type="number" id="jeeTmin" step="0.5" class="w5"> à <input type="number" id="jeeTmax" step="0.5" class="w5"></label> <label>Hygrométrie idéale (%)<br><input type="number" id="jeeHmin" class="w5"> à <input type="number" id="jeeHmax" class="w5"></label></p>
+  <p class="jeerow"><label><input type="checkbox" id="jeeOn"> Relever automatiquement toutes les</label> <input type="number" id="jeeEvery" aria-label="Intervalle de relevé en minutes" min="1" max="1440" class="w5"> minutes · <label>fuseau de Jeedom <input type="text" id="jeeTz" class="w11"></label></p>
+  <p><button type="button" class="primary" id="jeeSave">Enregistrer</button> <button type="button" id="jeeTest">Tester la connexion</button> <button type="button" id="jeeNow">Relever maintenant</button></p>
+  <hr>
+  <p><b>Historique déjà présent dans Jeedom</b><br><small class="muted">Importe les mesures passées (moyennes horaires) pour remplir les courbes dès le début.</small></p>
+  <p><label>Importer les <input type="number" id="jeeDays" min="1" max="365" value="30" class="w5"> derniers jours</label> <button type="button" id="jeeImp">Importer l'historique</button></p>
+  <p id="jeeMsg" role="status" class="muted"></p>
+</section>
+<section data-panel="bin" hidden><div id="binBox"></div></section>
+<section data-panel="dash" hidden><div id="dashCfgBox"></div></section>
+<section data-panel="fiche" hidden><div id="ficheCfgBox"></div></section>
+<section data-panel="rstat" hidden><div id="rackStatsBox"></div></section>
+<section data-panel="shop" id="scPanel" hidden>
+  <p class="muted">Réglez la « Liste de course » de l'Accord mets-vins : les appellations incontournables qui manquent à votre cave. Ces réglages sont enregistrés sur le serveur et valent pour tous vos appareils.</p>
+  <fieldset class="mnF"><legend>Affichage et seuils</legend>
+    <p><label>Niveau affiché par défaut <select id="scLevel"><option value="1">Les indispensables</option><option value="2">Indispensables et importants</option><option value="3">Tout</option></select></label></p>
+    <p><label>Une appellation est « couverte » à partir de <input type="number" id="scMin" min="1" max="12" class="w45"> bouteille(s)</label></p>
+    <p><label>« À renforcer » : indispensables dont il reste au plus <input type="number" id="scLow" min="0" max="12" class="w45"> bouteille(s) <span class="muted">(0 : ne pas afficher)</span></label></p>
+  </fieldset>
+  <fieldset class="mnF"><legend>Origine</legend>
+    <p><label><input type="checkbox" id="scFr"> Origine France uniquement</label> <span class="muted">(écarte les appellations italiennes, espagnoles, portugaises, allemandes, autrichiennes et du Nouveau Monde de la liste et de l'exploration)</span></p>
+  </fieldset>
+  <fieldset class="mnF"><legend>Catégories suivies</legend><div id="scCats" class="mnGrid"></div></fieldset>
+  <fieldset class="mnF"><legend>Appellations proposées <button type="button" class="btnlike fr" id="scAll">Tout cocher</button></legend>
+    <p class="muted">Décochez ce que vous ne voulez jamais voir dans la liste (par exemple le Porto si vous n'en buvez pas).</p><div id="scItems"></div></fieldset>
+  <fieldset class="mnF"><legend>Mes ajouts</legend>
+    <p class="muted">Ajoutez vos propres incontournables. Les mots-clés (séparés par des virgules) sont cherchés dans le nom, l'appellation, la région, le cépage et le domaine de vos bouteilles : tant qu'aucune ne correspond, la ligne reste à acheter.</p>
+    <div class="scT"><table><thead><tr><th>Nom</th><th>Mots-clés</th><th>Catégorie</th><th>Priorité</th><th></th></tr></thead><tbody id="scCustom"></tbody></table></div>
+    <p><button type="button" class="btnlike" id="scAdd">Ajouter une ligne</button></p>
+  </fieldset>
+  <p><button type="button" class="primary" id="scSave">Enregistrer</button> <button type="button" class="btnlike" id="scDef">Valeurs par défaut</button> <span id="scMsg" class="muted" role="status"></span></p>
+</section>
+<section data-panel="menu" hidden>
+  <p class="muted">Réglages de la carte des vins que vos invités ouvrent avec le QR code. Les codes-barres et emplacements ne sont jamais envoyés, et les prix seulement si vous cochez « Prix » ci-dessous. Le choix des vins affichés se fait dans « Carte des vins » (liste à cocher).</p>
+  <div class="mnPre" role="group" aria-label="Préréglages">
+    <b>Préréglage</b>
+    <button type="button" class="btnlike" data-preset="simple">Simple (conseillé sur téléphone)</button>
+    <button type="button" class="btnlike" data-preset="complete">Complète</button>
+    <button type="button" class="btnlike" data-preset="minimal">Minimale</button>
+    <span class="muted sm" id="mnPreMsg" role="status"></span>
+  </div>
+  <details class="mnF" open><summary>En-tête et classement <span class="mnCnt"></span></summary>
+    <p><label>Titre<br><input type="text" id="mnTitle" maxlength="120"></label></p>
+    <p><label>Sous-titre<br><input type="text" id="mnSub" maxlength="200"></label></p>
+    <p><label>Classer par <select id="mnGroup"><option value="color">Couleur</option><option value="appellation">Appellation</option><option value="region">Région</option><option value="country">Pays</option><option value="none">Pas de regroupement</option></select></label>
+    · <label>Trier par <select id="mnSort"><option value="name">Nom</option><option value="vintage">Millésime (du plus ancien)</option><option value="vintageDesc">Millésime (du plus récent)</option><option value="appellation">Appellation</option><option value="producer">Domaine</option></select></label></p>
+    <p><label>Message d'accueil (sous le titre : Wi-Fi, consigne, mot de bienvenue…)<br><textarea id="mnIntro" rows="2" maxlength="400" class="w100"></textarea></label></p>
+    <p><label>Message en bas de la carte<br><textarea id="mnFooter" rows="2" maxlength="400" class="w100"></textarea></label></p>
+    <label class="mnR"><input type="checkbox" data-mo="count"> Afficher le nombre de vins de la carte</label>
+  </details>
+  <details class="mnF"><summary>Apparence <span class="mnCnt"></span></summary>
+    <p><label>Habillage <select id="mnSkin"><option value="">Carte d'origine (crème et grenat)</option><option value="app">Comme l'application (habillage choisi dans Général)</option><option value="chateau">Château</option><option value="champagne">Champagne</option><option value="bourgogne">Bourgogne</option><option value="ardoise">Ardoise</option><option value="foret">Forêt</option><option value="contraste">Contraste élevé</option></select></label> <span class="muted">Appliqué à tous les invités. Les mêmes habillages que l'application (Général).</span></p>
+    <p><label>Thème <select id="mnTheme"><option value="auto">Automatique (suit le téléphone)</option><option value="light">Toujours clair</option><option value="dark">Toujours sombre</option></select></label></p>
+    <p><label>Couleur d'accent <input type="color" id="mnAccent" value="#7b1f3d"></label> <button type="button" class="btnlike" id="mnAccentOff">Couleur par défaut</button> <span class="muted" id="mnAccentMsg"></span></p>
+  </details>
+  <details class="mnF" open><summary>Sur chaque vin de la liste <span class="mnCnt"></span></summary>
+    <div class="mnGrid">
+      <label><input type="checkbox" data-mo="producer"> Domaine</label><label><input type="checkbox" data-mo="vintage"> Millésime</label>
+      <label><input type="checkbox" data-mo="region"> Appellation et région</label><label><input type="checkbox" data-mo="grape"> Cépages</label>
+      <label><input type="checkbox" data-mo="volume"> Contenance</label><label><input type="checkbox" data-mo="notes"> Notes perso (dans la liste et la fiche)</label>
+      <label><input type="checkbox" data-mo="pairings"> Accords mets-vins</label><label><input type="checkbox" data-mo="qty"> Nombre de bouteilles (×3)</label><label><input type="checkbox" data-mo="price"> Prix</label>
+    </div>
+    <p class="muted"><b>Prix :</b> la carte est ouverte sans mot de passe : si vous cochez « Prix », toute personne ayant le lien ou le QR code verra le prix de chaque vin (premier montant du champ Prix de la fiche, sans fourchette). Les vins sans prix renseigné n'en affichent pas.</p>
+    <p class="muted">Le nombre de bouteilles regroupe les bouteilles identiques (même nom, domaine, millésime et contenance).</p>
+    <label class="mnR"><input type="checkbox" data-ms="listwait"> Lister les vins « à attendre »</label>
+    <label class="mnR"><input type="checkbox" data-ms="listpast"> Lister les vins « passés »</label>
+    <p class="muted">Décochez pour ne pas montrer aux invités les vins pas encore prêts ou dépassés (seuls les vins dont la période « À boire » est renseignée sont concernés).</p>
+    <p><label>Pastille « à boire »<br><select id="mnDrink"><option value="all">Sur tous les vins (à boire, à attendre, passé)</option><option value="nopast">Sur tous les vins sauf « Passé »</option><option value="ready">Seulement sur les vins prêts à boire</option><option value="off">Aucune pastille</option></select></label></p>
+  </details>
+  <details class="mnF"><summary>En haut de la carte <span class="mnCnt"></span></summary>
+    <label class="mnR"><input type="checkbox" data-ms="pick"> Bandeau « À boire en ce moment »</label>
+    <p class="mnSub"><label>Nombre de vins dans le bandeau <input type="number" id="mnPickMax" min="1" max="8" class="w45"></label></p>
+    <label class="mnR"><input type="checkbox" data-ms="chips"> Boutons de filtre par couleur</label>
+    <label class="mnR"><input type="checkbox" data-ms="search"> Champ de recherche</label>
+    <label class="mnR"><input type="checkbox" data-ms="accord"> Bouton « Quel vin pour ce plat ? »</label>
+    <label class="mnR"><input type="checkbox" data-ms="fmap"> Bouton « Carte de France »</label>
+  </details>
+  <details class="mnF"><summary>Statistiques Cave (bouton <svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px"><path d="M5 20V11M12 20V4M19 20v-6"/></svg> sur la carte) <span class="mnCnt"></span></summary>
+    <p class="muted sm">Coche les statistiques à montrer aux invités. Le bouton « Statistiques Cave » n'apparaît que si au moins une est cochée. Ce sont des totaux (nombre de bouteilles par catégorie) : jamais de prix, d'emplacement ni de nom de vin ; les vins masqués de la carte sont exclus.</p>
+    <label class="mnR"><input type="checkbox" data-mo="stTotal"> Total : nombre de bouteilles et de cuvées</label>
+    <label class="mnR"><input type="checkbox" data-mo="stColor"> Répartition par couleur</label>
+    <label class="mnR"><input type="checkbox" data-mo="stMat"> Maturité du stock (à boire, apogée, à boire vite…)</label>
+    <label class="mnR"><input type="checkbox" data-mo="stVintage"> Répartition par millésime</label>
+    <label class="mnR"><input type="checkbox" data-mo="stRegion"> Principales régions</label>
+    <label class="mnR"><input type="checkbox" data-mo="stAppell"> Principales appellations</label>
+    <label class="mnR"><input type="checkbox" data-mo="stGrape"> Principaux cépages</label>
+    <label class="mnR"><input type="checkbox" data-mo="stCountry"> Répartition par pays</label>
+  </details>
+  <details class="mnF"><summary>Expérience des invités <span class="mnCnt"></span></summary>
+    <label class="mnR"><input type="checkbox" data-ms="aide"> « Aidez-moi à choisir » (3 questions → 3 vins)</label>
+    <label class="mnR"><input type="checkbox" data-ms="surprise"> « Surprenez-moi » (un vin à boire maintenant, au hasard)</label>
+    <label class="mnR"><input type="checkbox" data-ms="filtres"> Filtres combinables (à boire, région, cépage, bulles)</label>
+    <label class="mnR"><input type="checkbox" data-ms="compare"> Comparer deux vins côte à côte</label>
+    <label class="mnR"><input type="checkbox" data-ms="web"> Lien « Rechercher sur internet » dans la fiche d'un vin (ouvre une recherche Google avec le nom du vin, dans un nouvel onglet)</label>
+    <label class="mnR"><input type="checkbox" data-ms="swipe"> Glisser pour passer d'un vin à l'autre dans la fiche</label>
+  </details>
+  <details class="mnF"><summary>Fiche détaillée (au clic sur un vin) <span class="mnCnt"></span></summary>
+    <label class="mnR"><input type="checkbox" data-ms="sheet"> Ouvrir la fiche au clic</label>
+    <label class="mnR"><input type="checkbox" data-mo="guestpick"> Bouton « Sélectionner ce vin » dans la fiche : vos invités marquent les vins qui leur plaisent et vous les retrouvez dans l'appli (« Sélection invités »). Seule action ouverte sans mot de passe : elle ne peut que marquer un vin de la carte.</label>
+    <label class="mnR"><input type="checkbox" data-mo="guestlink"> Lier les vins à l'invité : si le prénom de l'invité apparaît dans le champ « Notes » d'un vin (ex. : « offert par Léa »), la carte le lui propose et il peut l'ajouter à sa sélection, marqué « lié à l'invité ». Les notes ne sont jamais montrées. Nécessite « Sélectionner ce vin ».</label>
+    <label class="mnR"><input type="checkbox" data-mo="guesttaste"> Proposer des vins selon les goûts : si le prénom saisi par l'invité correspond à un invité du menu « Invités &amp; goûts », la carte lui propose des vins adaptés (jamais ce qu'il n'aime pas).</label>
+    <label class="mnR"><input type="checkbox" data-mo="guestself"> Accueil personnalisé et « Mes préférences » : l'invité qui saisit son prénom est accueilli (« Heureux de vous revoir » s'il est dans « Invités &amp; goûts », « Heureux de vous rencontrer » sinon) et peut renseigner ses goûts lui-même (couleurs, style, sucrosité, corps, maturité). Cela révèle qu'un prénom est enregistré et permet à tout invité du réseau de modifier la fiche portant ce prénom (l'ancienne version est conservée : bouton « Restaurer » dans Invités &amp; goûts). Budget, mots-clés et remarques restent hors de portée.</label>
+    <div class="mnGrid">
+      <label><input type="checkbox" data-ms="window"> Période « À boire »</label><label><input type="checkbox" data-ms="tasting"> Dégustation</label>
+      <label><input type="checkbox" data-ms="score"> Note (4/5, 92/100…)</label><label><input type="checkbox" data-ms="rating"> Avis (texte)</label><label><input type="checkbox" data-ms="image"> Photo de l'étiquette</label>
+    </div>
+    <p class="muted">Les vins sans période « À boire » renseignée n'ont pas de pastille et n'entrent pas dans le bandeau.</p>
+    <p class="muted mb1"><b>Graphiques et illustrations</b> (adaptés au téléphone ; un graphique sans donnée pour un vin n'apparaît pas)</p>
+    <div class="mnGrid">
+      <label><input type="checkbox" data-ms="gMat"> Maturité année par année</label><label><input type="checkbox" data-ms="gTemp"> Température de service</label>
+      <label><input type="checkbox" data-ms="gMap"> Mini-carte de l'origine</label><label><input type="checkbox" data-ms="gScore"> Jauge de la note (si « Note » est cochée)</label>
+      <label><input type="checkbox" data-ms="gPair"> Pictogrammes des accords</label>
+    </div>
+  </details>
+  <details class="mnF" id="mnPrevBox"><summary>Aperçu sur téléphone</summary>
+    <p class="muted sm">La carte telle que la voit un invité. Elle se recharge après « Enregistrer ».</p>
+    <iframe id="mnPrev" title="Aperçu de la carte invité" class="mnPrev" loading="lazy"></iframe>
+  </details>
+  <p class="muted apropos">DomoCave est né du mélange de mes passions : le vin, la domotique et les bons repas en famille ou entre amis. Je le développe à mes heures perdues. Je l'ai d'abord conçu pour gérer ma propre cave, en lien avec mon système domotique. Après quelques bons repas, présentations et sollicitations, j'ai décidé de le partager gratuitement.<br>Si vous aimez cet outil et qu'il vous est utile, j'en suis ravi ! Un don est toujours le bienvenu, mais bien sûr jamais obligatoire.<br>Bonnes dégustations à tous<br>DomoCave est un logiciel libre, distribué sous licence GNU AGPL-3.0 : vous pouvez l'utiliser, l'étudier, le modifier et le partager, à condition que toute version modifiée proposée à d'autres utilisateurs reste sous la même licence, code source compris.</p>
+  <p class="donP muted">DomoCave est gratuit. S'il vous est utile, vous pouvez soutenir son développement par un don libre : <a class="donA" href="https://paypal.me/ThankYouCaVino" target="_blank" rel="noopener noreferrer">♥ Soutenir DomoCave (PayPal)</a></p>
+  <div class="mnSave"><p><button type="button" class="primary" id="mnSave">Enregistrer</button> <a class="btnlike" href="/carte_des_vins.html" target="_blank" rel="noopener">Voir la carte invité</a> <span id="mnMsg" class="muted" role="status"></span></p></div>
+</section>
+<section data-panel="wid" hidden>
+  <p class="muted">Widget à intégrer dans un design Jeedom ou une carte Home Assistant (casiers et contenu, sans prix). Les réglages sont enregistrés sur le serveur : le widget Jeedom se met à jour tout seul après « Enregistrer ».</p>
+  <fieldset class="aibox"><legend>Contenu</legend>
+    <p><label>Affichage<br><select id="wView"><option value="both">Chiffres et casiers</option><option value="racks">Casiers seuls</option><option value="stats">Chiffres seuls</option></select></label></p>
+    <p><label>Couleur des bouteilles dans les casiers<br><select id="wMode"><option value="color">Couleur du vin</option><option value="mature">Maturité (à boire, apogée, dépassée…)</option></select></label></p>
+    <p><label>Titre (facultatif)<br><input type="text" id="wTitle" maxlength="80" placeholder="DomoCave"></label></p>
+    <p class="wchk"><label><input type="checkbox" id="wTotal"> Nombre total de bouteilles</label><label><input type="checkbox" id="wColors"> Détail par couleur</label><label><input type="checkbox" id="wDrink"> Nombre « à boire »</label></p>
+    <p class="wchk"><label><input type="checkbox" id="wSoon"> Liste « À boire en priorité »</label><label>jusqu'à <input type="number" id="wSoonMax" min="1" max="12" class="w45"> vins</label></p>
+    <p class="wchk"><label><input type="checkbox" id="wBtnCarte"> Bouton « Carte des vins »</label><label><input type="checkbox" id="wBtnApp"> Bouton « Ouvrir l'appli »</label><label><input type="checkbox" id="wBtnMode"> Bouton « Couleur / Maturité » (change la vue depuis Jeedom)</label></p>
+    <p class="wchk"><label><input type="checkbox" id="wDetail"> Afficher le détail du vin au toucher d'une bouteille</label></p>
+    <div><b>Casiers affichés</b> <small class="muted">(aucun coché = tous)</small><div id="wRacks" class="wchk"></div></div><p></p>
+  </fieldset>
+  <fieldset class="aibox"><legend>Apparence</legend>
+    <p class="jeerow"><label>Couleur du texte<br><select id="wTheme"><option value="auto">Automatique</option><option value="dark">Clair (pour fond sombre)</option><option value="light">Sombre (pour fond clair)</option></select></label>
+    <label>Fond<br><select id="wBg"><option value="transparent">Transparent</option><option value="card">Uni</option></select></label></p>
+    <p><label>Taille des bouteilles : <b id="wSizeV"></b> px<br><input type="range" id="wSize" min="8" max="40" step="1"></label></p>
+    <p><label>Écartement entre les casiers : <b id="wGapV"></b> px<br><input type="range" id="wGap" min="0" max="60" step="1"></label></p>
+    <p><label>Rafraîchissement toutes les <input type="number" id="wRefresh" min="1" max="1440" class="w5"> minutes</label></p>
+  </fieldset>
+  <p><button type="button" class="primary" id="wSave">Enregistrer</button> <span id="wMsg" class="muted" role="status"></span></p>
+  <fieldset class="aibox"><legend>Intégration dans Jeedom</legend>
+    <p class="muted mt0">Design Jeedom → mode édition → ajouter un élément « Texte/HTML » → coller ce code :</p>
+    <p class="jeerow"><label>Adresse du serveur<br><input type="text" id="wBase" placeholder="https://192.168.1.180:3001"></label>
+    <label>Largeur (px)<br><input type="number" id="wW" min="100" max="2000" class="w6"></label><label>Hauteur (px)<br><input type="number" id="wH" min="60" max="2000" class="w6"></label></p>
+    <textarea id="wCode" aria-label="Code du widget Jeedom" rows="3" readonly spellcheck="false" class="mono"></textarea>
+    <p><button type="button" id="wCopy">Copier le code</button> <a id="wOpen" class="btnlink" href="#" target="_blank" rel="noopener">Ouvrir le widget</a></p>
+    <p class="muted"><small>Si Jeedom est en https, utilisez l'adresse https du serveur (le navigateur bloque une iframe http).</small></p>
+    <p><b>Aperçu</b> <small class="muted">(reflète les réglages ci-dessus, même avant enregistrement)</small></p>
+    <div id="wPrevBox" class="wprev"><iframe id="wPrev" title="Aperçu du widget"></iframe></div>
+  </fieldset>
+  <fieldset class="aibox" id="haBox"><legend>Intégration dans Home Assistant</legend>
+    <p class="muted mt0">Deux possibilités, combinables. Elles utilisent l'adresse du serveur et la taille saisies ci-dessus. Le widget et les chiffres sont en lecture seule, sans prix ni code-barres, et n'exigent pas de mot de passe.</p>
+    <p><b>1. Carte avec les casiers</b> (tableau de bord Lovelace → Ajouter une carte → « Manuel ») :</p>
+    <textarea id="haCard" aria-label="Carte Home Assistant (YAML)" rows="5" readonly spellcheck="false" class="mono"></textarea>
+    <p><button type="button" id="haCardCopy">Copier la carte</button></p>
+    <p><b>2. Capteurs</b> (nombre de bouteilles, par couleur, à boire…) — à ajouter dans <code>configuration.yaml</code>, puis redémarrer Home Assistant :</p>
+    <textarea id="haYaml" aria-label="Capteurs Home Assistant (YAML)" rows="14" readonly spellcheck="false" class="mono"></textarea>
+    <p><button type="button" id="haYamlCopy">Copier les capteurs</button></p>
+    <p class="muted"><small>Si Home Assistant est ouvert en https, une carte pointant vers une adresse http est bloquée par le navigateur : utilisez l'adresse https du serveur (ex. celle du port 3001). Les capteurs, eux, sont lus par Home Assistant lui-même et fonctionnent en http. Les boutons « Carte des vins » et « Ouvrir l'appli » du widget sont masquables dans Contenu si vous ne les voulez pas dans Home Assistant.</small></p>
+  </fieldset>
+</section>
+<section data-panel="sec" hidden>
+  <fieldset class="aibox" id="profBox"><legend>Profil</legend>
+    <div class="profRow"><span class="profAv" id="profAv" aria-hidden="true"><img id="profImg" alt="" hidden><svg id="profIco" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></span>
+      <div><p style="margin:0 0 6px"><label class="btnlike" for="profFile">Choisir une photo…</label><input type="file" id="profFile" accept="image/jpeg,image/png,image/webp" class="visually-hidden"> <button type="button" id="profDel" hidden>Retirer la photo</button></p><p class="muted sm" style="margin:0">Facultative, recadrée en carré et réduite sur l'appareil avant l'envoi. Elle n'apparaît que dans l'en-tête de l'appli.</p></div></div>
+    <p><label>Identifiant (facultatif)<br><input type="text" id="profUser" maxlength="40" autocomplete="off" placeholder="ex. aymeric"></label><br><small class="muted">S'il est renseigné, la page de connexion le demande en plus du mot de passe. Il identifie le compte mais n'ajoute pas de protection à lui seul : le mot de passe reste l'élément secret.</small></p>
+    <p id="profCurRow"><label>Mot de passe actuel (pour modifier l'identifiant)<br><input type="password" id="profCur" autocomplete="current-password"></label></p>
+    <p><button type="button" id="profSave">Enregistrer l'identifiant</button> <span id="profMsg" class="muted" role="status"></span></p>
+  </fieldset>
+  <fieldset class="aibox" id="secBox"><legend>Sécurité du réseau</legend>
+    <ul class="secList" id="secList" aria-live="polite"></ul>
+    <p><label><input type="checkbox" id="secHttps"> Exiger HTTPS pour se connecter</label><br><small class="muted">À activer depuis une page ouverte en https:// (par exemple le port 3001). Les invités qui consultent la carte ne sont pas concernés.</small></p>
+    <p>Jeton du widget : <code id="secTok">aucun</code> <button type="button" id="secTokNew">Générer</button> <button type="button" id="secTokDel" hidden>Retirer</button><br><small class="muted">Avec un jeton, le widget et ses chiffres ne se lisent plus sans lui : mettez-le à jour dans Jeedom ou Home Assistant (le code de l'onglet Widget l'inclut automatiquement). Sans jeton, ils restent ouverts, sans prix ni code-barres.</small></p>
+    <p><button type="button" id="secRevoke">Fermer mes autres sessions</button> <span id="secMsg" class="muted" role="status"></span></p>
+    <h4>Derniers événements de sécurité</h4><ul class="secEv" id="secEv"></ul>
+  </fieldset>
+  <p class="muted" id="pwState"></p>
+  <form id="pwForm" onsubmit="return false" autocomplete="off"><p id="pwCurRow"><label>Mot de passe actuel<br><input type="password" id="pwCur" autocomplete="current-password"></label></p><p><label>Nouveau mot de passe (10 caractères minimum, une phrase convient)<br><input type="password" id="pwNew" autocomplete="new-password"></label></p><p><label>Confirmer<br><input type="password" id="pwNew2" autocomplete="new-password"></label></p><p id="pwMsg" role="status"></p><p><button type="button" class="primary" id="pwSave">Enregistrer</button> <button type="button" id="pwRemove">Supprimer le mot de passe</button></p></form>
+</section>
+<section data-panel="ver" hidden><div id="verBox" class="muted">Chargement…</div></section>
+<section data-panel="diag" hidden>
+  <dl class="details" id="cfgInfo"></dl>
+  <fieldset class="aibox" id="sysBox"><legend>Serveur syslog (envoi des journaux)</legend>
+    <p class="muted sm">Transmet chaque ligne du journal à un serveur syslog (Synology « Journaux », rsyslog, Graylog, Loki…). Le journal local reste conservé.</p>
+    <p><label><input type="checkbox" id="sysOn"> Envoyer les journaux vers un serveur syslog</label></p>
+    <div class="sysGrid">
+      <label>Adresse du serveur<input type="text" id="sysHost" placeholder="192.168.1.10 ou syslog.maison" autocomplete="off"></label>
+      <label>Port<input type="number" id="sysPort" min="1" max="65535" value="514"></label>
+      <label>Protocole<select id="sysProto"><option value="udp">UDP (le plus courant)</option><option value="tcp">TCP</option></select></label>
+      <label>Format<select id="sysFmt"><option value="5424">RFC 5424 (moderne)</option><option value="3164">RFC 3164 (BSD, ancien)</option></select></label>
+      <label>Niveau minimum envoyé<select id="sysLevel"><option value="debug">Détaillé (debug)</option><option value="info">Info</option><option value="warn">Avertissements</option><option value="error">Erreurs seulement</option></select></label>
+      <label>Catégorie (facility)<select id="sysFac"><option value="16">local0</option><option value="17">local1</option><option value="18">local2</option><option value="19">local3</option><option value="20">local4</option><option value="21">local5</option><option value="22">local6</option><option value="23">local7</option><option value="1">user</option><option value="3">daemon</option></select></label>
+      <label>Nom de l'application<input type="text" id="sysApp" placeholder="domocave" maxlength="32"></label>
+    </div>
+    <p><button type="button" id="sysSave">Enregistrer</button> <button type="button" id="sysTest">Envoyer un message de test</button></p>
+    <p class="muted" id="sysMsg" role="status" aria-live="polite"></p>
+  </fieldset>
+  
+  <p><label>Niveau d'enregistrement du journal : <select id="cfgLogLevel"><option value="">Par défaut (info)</option><option value="debug">Détaillé (debug)</option><option value="info">Info</option><option value="warn">Avertissements</option><option value="error">Erreurs seulement</option></select></label></p>
+  <p><label>Afficher : <select id="logLevel"><option value="">Tout</option><option value="info">Info et plus</option><option value="warn" selected>Avertissements et erreurs</option><option value="error">Erreurs</option></select></label> <button type="button" id="logRefresh">Actualiser</button> <button type="button" id="logCopy">Copier</button> <a class="btnlike" href="/api/logs/download" download>Télécharger</a></p>
+  <pre id="logText"></pre><p class="muted" id="logInfo"></p>
+</section>
+<form method="dialog"><button>Fermer</button></form></dialog>
+<dialog id="gtDlg" aria-labelledby="gtT"><h3 id="gtT">Invités et goûts</h3><div id="gtBody"></div></dialog>
+<dialog id="pickDlg" aria-labelledby="pickT"><h3 id="pickT">Sélection de vos invités</h3><div id="pickBody"></div></dialog>
+<dialog id="catDialog"><h3>Base locale des codes-barres</h3><p class="muted">Chaque bouteille enregistrée avec un code-barres y est mémorisée : au prochain scan, elle est reconnue sans recherche en ligne.</p><div id="catList"></div><form method="dialog"><button>Fermer</button></form></dialog>
+<footer id="version"></footer>
+<footer id="copyright">© 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0.<span id="donLink"></span></footer>
+<div id="toast" role="status"></div>
+<script src="skins.js"></script>
+<script src="pairing.js"></script>
+<script src="appellations.js"></script>
+<script src="qr.js"></script>
+<script src="qrdialog.js"></script>
+<script src="scanner.js"></script>
+<script src="labelfind.js"></script>
+<script src="label.js"></script>
+<script src="app-core.js"></script>
+<script src="app-table.js"></script>
+<script src="app-dash.js"></script>
+<script src="app-racks.js"></script>
+<script src="app-fiche.js"></script>
+<script src="app-scan.js"></script>
+<script src="app-label.js"></script>
+<script src="app-main.js"></script>
+<script src="fiche-charts.js"></script>
+<script src="rackstats.js"></script>
+<script src="searchsuggest.js"></script>
+<script src="topfold.js"></script>
+<script src="profil.js"></script>
+<script src="dashcfg.js"></script>
+<script src="benne.js"></script>
+<script src="bulk.js"></script>
+<script src="anomalies.js"></script>
+<script src="saisie.js"></script>
+<script src="scanmenu.js"></script>
+<script src="logs.js"></script>
+<script src="pw.js"></script>
+<script src="secure.js"></script>
+<script src="carte-cfg.js"></script>
+<script src="climate.js"></script>
+<script src="picks.js"></script>
+<script src="invites.js"></script>
+<script src="smb.js"></script>
+<script src="ai.js"></script>
+<script src="config.js"></script>
+<script src="config-tips.js"></script>
+<script src="don.js"></script>
+<script src="panes.js"></script>
+<script src="accord.js"></script>
+<script src="menu-repas.js"></script>
+<script src="doublons.js"></script>
+<script src="carte-france.js"></script>
+<script src="courses-cfg.js"></script>
+<script src="rangement.js"></script>
+<script src="aide.js"></script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!doctype html>
+<!-- © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0. -->
+<html lang="fr">
+<head>
+<script>try{var c=JSON.parse(localStorage.getItem("caveCfg")||"{}");if(c.theme==="light"||c.theme==="dark")document.documentElement.dataset.theme=c.theme;if(c.skin)document.documentElement.dataset.skin=c.skin}catch(e){}</script>
+<meta charset="utf-8">
+<script src="i18n.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte des vins</title>
+<meta name="author" content="Aymeric Barthaux-Pavlin">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="skins.css">
+<style>
+form .checks label{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500;margin-top:6px}
+.tools{max-height:calc(100vh - 108px);overflow:auto}
+@media (min-width:601px){#sheet{overflow:auto;min-height:0;align-self:stretch}}
+@media print{html,body{height:auto!important}body{display:block!important;overflow:visible!important}main{display:block!important;height:auto!important;padding:0!important}#sheet{overflow:visible!important}}
+.tools{padding-top:12px}
+.tools details.mnF{margin-bottom:10px}
+.tools details.mnF>label{display:block;margin-top:8px}
+.tools details.mnF>.checks{margin-top:4px}
+.tools .selTools{display:flex;gap:6px;flex-wrap:wrap;margin:8px 14px 4px}.tools .selTools input{flex:1 1 100%;min-width:0}.tools .selTools .btnlike{flex:1 1 auto}
+.tbar{position:sticky;bottom:-16px;z-index:3;display:flex;gap:8px;flex-wrap:wrap;background:var(--card);padding:10px 0 16px;margin-top:6px;border-top:1px solid var(--line)}.tbar button{flex:1 1 auto}
+.tools .mnPre{margin-bottom:10px}
+.sel{margin:0}
+.sel{margin-top:14px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+#list{margin:6px 14px 0;padding:0}
+#list li{list-style:none;display:grid;grid-template-columns:auto 1fr 76px;gap:8px;align-items:center;padding:3px 0}
+#list input.price{width:76px;padding:4px 8px;border-radius:8px;font:inherit}
+.tools small{color:var(--muted)}
+.sheet{padding:4px 0 24px;min-width:0}
+#pages{transform-origin:top left}
+.page{--fs:1;--m:18mm;position:relative;box-sizing:border-box;width:210mm;height:296.4mm;margin:0 auto 18px;padding:var(--m);background:#fff;color:#241a1d;box-shadow:0 2px 14px rgba(0,0,0,.14);overflow:hidden;font-size:calc(16px*var(--fs));line-height:1.4;font-family:Fraunces,Georgia,serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page.sans{font-family:Manrope,system-ui,sans-serif}
+.page.cream{background:#fffdf8}
+.page.framed::after{content:"";position:absolute;inset:7mm;border:1px solid #c9a04a;pointer-events:none}
+.page.framed::before{content:"";position:absolute;inset:8.4mm;border:.5px solid #d9c593;pointer-events:none}
+.page.hasrh:not(.p1){padding-top:calc(var(--m) + 9mm)}
+.page h1,.page h2{font-family:inherit}
+.page h1{font-weight:600;font-size:2.375em;text-align:center;margin:0;letter-spacing:.02em;color:var(--wine);line-height:1.15}
+.page .sub{text-align:center;font-style:italic;color:#7a6a6e;margin:6px 0 0}
+.orn{display:flex;align-items:center;gap:12px;margin:22px 0 4px;color:#c9a04a}
+.orn::before,.orn::after{content:"";flex:1;border-top:1px solid #c9a04a}
+.page h2{font-weight:600;font-size:1.3125em;text-align:center;margin:30px 0 4px;text-transform:uppercase;letter-spacing:.14em;color:var(--wine);line-height:1.2}
+.page h2+.orn{margin-top:0}
+.page .ah h3.sub2{margin-top:14px}
+.page h3.sub2{display:flex;align-items:center;gap:10px;margin:28px 0 4px;font:600 .8125em/1.2 inherit;font-family:inherit;text-transform:uppercase;letter-spacing:.2em;color:#8a6a24;text-align:center}
+.page h3.sub2::before,.page h3.sub2::after{content:"";flex:1;border-top:1px solid #d9c593}
+.blk{display:flow-root}
+.col>.blk.first>*:first-child{margin-top:0}
+.wine{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;padding:.44em 0}
+.wine .l{align-self:end;margin-bottom:6px;min-width:12px}.wine .l.on{border-bottom:1px dotted #b9a98f}
+.wine .n{font-weight:600;font-size:1.0625em}
+.wine .n em{font-style:normal;font-weight:400;color:#7a6a6e}
+.wine .p{font-weight:600;white-space:nowrap;text-align:right}
+.wine .d{grid-column:1/-1;font-size:.84em;color:#6a5a5e;font-family:system-ui,sans-serif}
+.wine .d i{color:#8a7a7e}
+.pbody{display:grid;grid-template-columns:repeat(var(--cols,1),1fr);column-gap:10mm;align-items:start}
+.ptitle{margin-bottom:12px}
+.prh{position:absolute;top:calc(var(--m) - 1mm);left:var(--m);right:var(--m);text-align:center;font:600 10px/1.2 inherit;font-family:inherit;letter-spacing:.18em;text-transform:uppercase;color:#8a7a7e;padding-bottom:2mm;border-bottom:.5px solid #d9c593}
+.pfoot{position:absolute;left:var(--m);right:var(--m);bottom:var(--m);height:10mm;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;font:9.5px/1.3 system-ui,sans-serif;color:#8a7a7e}
+.pfoot .fm{display:flex;align-items:center;gap:6px;text-align:center;grid-column:2}.pfoot .fm img{border-radius:4px;flex:none}.pfoot .fm b{color:#c9a04a}
+.pfoot .fn{grid-column:3;text-align:right}
+.page .edate{text-align:center;margin:8px 0 0;font:.8125em system-ui,sans-serif;color:#8a7a7e}
+.page .stats{text-align:center;font:.84em/1.55 system-ui,sans-serif;color:#6a5a5e;margin:2px 0 6px}
+.wine .qty{font-weight:600;color:#c9a04a;margin-right:2px}
+.empty{text-align:center;color:#7a6a6e;padding:40px 0;font-family:system-ui,sans-serif}
+.page.measure{position:absolute;left:-10000px;top:0;visibility:hidden;height:auto;overflow:visible;box-shadow:none;margin:0}
+.prt{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:2px 12px 10px}.prt>summary{cursor:pointer;font-weight:700;padding:8px 0}
+.prt .pr2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.prt small.hint{display:block;color:var(--muted);margin-top:6px}
+@media (max-width:600px){.tools{max-height:none}}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important;margin:0!important;padding:0!important}.top,.tools,#copyright,#split{display:none!important}
+  main{display:block!important;padding:0!important;max-width:none!important}
+  .sheet{padding:0!important;overflow:visible!important}
+  #pages{zoom:1!important;transform:none!important}
+  .page{margin:0!important;box-shadow:none!important;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body data-panes="panesCarte">
+<header class="top">
+  <h1><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop class="l1" offset="0"/><stop class="l2" offset="1"/></linearGradient></defs><rect class="lt" width="64" height="64" rx="15" fill="url(#lg)"/><path class="la" d="M11 30 32 11l21 19v23H11z"/><path class="lc" d="M24 28h16c0 9-3 15-8 15s-8-6-8-15z"/><path class="lg2" d="M24.6 33h14.8c-.9 5.3-3.4 8.6-7.4 8.6s-6.5-3.3-7.4-8.6z"/><path class="ls" d="M32 43v7M26 51h12"/></svg>Carte des vins</h1>
+  <span class="muted">Réglez la carte à gauche, imprimez-la ou enregistrez-la en PDF. La version téléphone se règle dans Configuration > Carte Invité.</span>
+  <button class="btnlike" type="button" data-qr="/carte_des_vins.html" style="margin-left:auto" title="QR code vers la version téléphone, sans prix">QR code</button>
+  <a class="btnlike" href="/">Retour à la cave</a>
+</header>
+<main>
+  <aside class="card tools"><form onsubmit="return false">
+    <div class="mnPre" role="group" aria-label="Modèles de carte"><b>Modèle</b>
+      <button type="button" class="btnlike" data-pre="resto" title="Domaine, millésime, appellation et prix : l'essentiel pour une carte de restaurant">Restaurant</button>
+      <button type="button" class="btnlike" data-pre="detail" title="Ajoute cépages, contenance et accords mets-vins">Détaillée</button>
+      <button type="button" class="btnlike" data-pre="liste" title="Nom, millésime et prix seulement">Liste simple</button></div>
+    <details class="mnF" open><summary>Titre et classement</summary>
+      <label>Titre<input id="title" type="text"></label>
+      <label>Sous-titre<input id="subtitle" type="text"></label>
+      <label>Classer par
+        <select id="group"><option value="color">Couleur</option><option value="appellation">Appellation</option><option value="region">Région</option><option value="country">Pays</option><option value="none">Pas de regroupement</option></select></label>
+      <label>Puis, à l'intérieur, par
+        <select id="group2"><option value="">Aucun second niveau</option><option value="color">Couleur</option><option value="appellation">Appellation</option><option value="region">Région</option><option value="country">Pays</option></select></label>
+      <label>Trier par
+        <select id="sort"><option value="name">Nom</option><option value="vintage">Millésime</option><option value="price">Prix</option></select></label>
+    </details>
+    <details class="mnF" id="dInfo" open><summary>Informations de chaque vin <span class="mnCnt"></span></summary>
+      <div class="checks">
+      <label><input type="checkbox" data-opt="producer" checked> Domaine</label>
+      <label><input type="checkbox" data-opt="vintage" checked> Millésime</label>
+      <label><input type="checkbox" data-opt="region" checked> Appellation et région</label>
+      <label><input type="checkbox" data-opt="grape"> Cépages</label>
+      <label><input type="checkbox" data-opt="volume"> Contenance</label>
+      <label><input type="checkbox" data-opt="notes"> Notes de dégustation</label>
+      <label><input type="checkbox" data-opt="pairings"> Accords mets-vins</label>
+      <label><input type="checkbox" data-opt="price" checked> Prix (si renseigné)</label>
+      <label><input type="checkbox" data-opt="qty"> Quantité en cave (×3) devant chaque vin</label>
+    </div>
+    </details>
+    <details class="mnF" id="dHead"><summary>En-tête, chiffres et mention <span class="mnCnt"></span></summary>
+      <div class="checks">
+      <label><input type="checkbox" data-opt="date"> Date d'édition (utile à l'impression)</label>
+      <label><input type="checkbox" data-opt="refs"> Nombre de références et de bouteilles</label>
+      <label><input type="checkbox" data-opt="split"> Répartition par couleur</label>
+      <label><input type="checkbox" data-opt="origin"> Nombre d'appellations, de régions et de pays</label>
+      <label><input type="checkbox" data-opt="vintages"> Millésimes (du plus ancien au plus récent)</label>
+      <label><input type="checkbox" data-opt="drink"> Vins prêts à boire en ce moment</label>
+      <label><input type="checkbox" data-opt="prices"> Fourchette de prix (si affichés)</label>
+      <label title="Petite ligne avec le logo en fin de carte : « Cette carte des vins est gérée avec DomoCave… »"><input type="checkbox" data-opt="cavino"> Mention « gérée avec DomoCave » en bas de la carte</label>
+    </div>
+    </details>
+    <details class="mnF" id="dPage"><summary>Mise en page A4 <span class="mnCnt" id="pgInfo"></span></summary>
+      
+      <div class="pr2">
+        <label>Marges<select id="pMargin"><option value="12">Étroites (12 mm)</option><option value="18">Normales (18 mm)</option><option value="25">Larges (25 mm)</option></select></label>
+        <label>Taille du texte<select id="pFs"><option value="0.9">Petite</option><option value="1">Normale</option><option value="1.12">Grande</option><option value="1.25">Très grande</option></select></label>
+        <label>Police<select id="pFont"><option value="serif">Classique (avec empattements)</option><option value="sans">Moderne (sans empattements)</option></select></label>
+        <label>Colonnes<select id="pCols"><option value="1">Une colonne</option><option value="2">Deux colonnes</option></select></label>
+        <label>Fond du papier<select id="pBg"><option value="white">Blanc (économise l'encre)</option><option value="cream">Crème</option></select></label>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" data-popt="pbGroup"> Un nouveau groupe commence sur une nouvelle page</label>
+        <label><input type="checkbox" data-popt="pageNum"> Numéroter les pages (« Page 2 / 4 »)</label>
+        <label><input type="checkbox" data-popt="runHead"> Rappeler le titre en haut des pages suivantes</label>
+        <label><input type="checkbox" data-popt="frame"> Filet décoratif autour de chaque page</label>
+      </div>
+      <small class="hint">La carte est découpée en pages A4 : chaque vin reste entier, un titre de groupe n'est jamais seul en bas de page. Dans la fenêtre d'impression, choisissez « Pas de marges » et laissez l'échelle à 100 % ; décochez « En-têtes et pieds de page ».</small>
+    
+    </details>
+    <details class="mnF" id="dWines"><summary>Vins à afficher <span class="mnCnt" id="selCnt"></span></summary>
+      <div class="selTools"><input type="search" id="wq" placeholder="Filtrer la liste…" aria-label="Filtrer la liste des vins"><button type="button" class="btnlike" id="selAll">Tout cocher</button><button type="button" class="btnlike" id="selNone">Tout décocher</button></div>
+      <small class="muted">Cochez les vins de la carte ; saisissez un prix pour le remplacer.</small>
+      <ul id="list"></ul>
+    </details>
+    <div class="tbar"><button type="button" class="primary" id="print">Imprimer / enregistrer en PDF</button><button type="button" id="reload">Actualiser depuis la cave</button></div>
+  </form></aside>
+  <div id="split" class="split" role="separator" aria-orientation="vertical" aria-label="Redimensionner les volets : glisser, ou flèches gauche/droite ; double-clic pour réinitialiser" tabindex="0">
+    <button type="button" id="splL" class="sbtn" aria-label="Déplacer vers la gauche">‹</button>
+    <button type="button" id="splR" class="sbtn" aria-label="Déplacer vers la droite">›</button>
+  </div>
+  <div class="sheet" id="sheet"><div id="pages"></div></div>
+</main>
+<footer id="copyright">© 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0.</footer>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY = 'carteVins';
+let cfg = { title: 'Carte des vins', subtitle: '', group: 'color', group2: '', sort: 'name', opts: { producer: 1, vintage: 1, region: 1, price: 1 }, hide: {}, price: {}, note: {} };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+for (const [k, v] of Object.entries({ date: 1, refs: 1, cavino: 1 })) if (!(k in cfg.opts)) cfg.opts[k] = v;
+cfg.print = Object.assign({ margin: 18, fs: 1, font: 'serif', cols: 1, bg: 'white', pbGroup: 0, pageNum: 1, frame: 0, runHead: 0 }, cfg.print || {});
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch {} };
+let wines = [];
+const ORDER = ['effervescent', 'blanc', 'rosé', 'rouge', ''];
+const LABEL = { effervescent: 'Effervescents', blanc: 'Vins blancs', 'rosé': 'Vins rosés', rouge: 'Vins rouges', '': 'Autres vins' };
+
+async function load() {
+  const db = await (await fetch('/api/state', { cache: 'no-store' })).json();
+  const map = new Map();
+  for (const b of db.bottles.filter(b => b.status === 'in')) {
+    const key = [b.name, b.producer, b.vintage, b.volume, b.color].map(x => String(x || '').toLowerCase().trim()).join('|');
+    if (!map.has(key)) map.set(key, { key, ...b, qty: 0 });
+    map.get(key).qty++;
+  }
+  wines = [...map.values()];
+  renderList(); render();
+}
+const money = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n.toLocaleString((window.LOCALE || 'fr-FR'), { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €' : esc(v); };
+
+function renderList() {
+  $('#list').innerHTML = wines.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'fr')).map(w =>
+    `<li data-s="${esc([w.name, w.producer, w.appellation, w.region, w.vintage].join(' ').toLowerCase())}"><input type="checkbox" data-k="${esc(w.key)}" ${cfg.hide[w.key] ? '' : 'checked'} aria-label="Afficher ${esc(w.name)}">
+      <span>${esc(w.name)} ${esc(w.vintage || '')}${w.qty > 1 ? ` <small>×${w.qty}</small>` : ''}</span>
+      <input class="price" data-p="${esc(w.key)}" value="${esc(cfg.price[w.key] || '')}" placeholder="${esc(w.price || '€')}" inputmode="decimal" aria-label="Prix de ${esc(w.name)}"></li>`).join('')
+    || '<li><small>Aucune bouteille en cave.</small></li>';
+  $('#list').querySelectorAll('[data-k]').forEach(c => c.onchange = () => { cfg.hide[c.dataset.k] = !c.checked; save(); render(); });
+  $('#list').querySelectorAll('[data-p]').forEach(i => i.oninput = () => { cfg.price[i.dataset.p] = i.value; save(); render(); });
+  if (window.counters) { counters(); wFilter(); }
+}
+
+/* ---------- Découpage en pages A4 ---------- */
+const MM = 96 / 25.4;
+let last = null;
+function paginate(titleH, B) {
+  last = [titleH, B];
+  const p = cfg.print, o = cfg.opts, m = +p.margin || 18, cols = +p.cols === 2 ? 2 : 1, gap = 10;
+  const FH = o.cavino || p.pageNum ? 10 : 0, RH = p.runHead ? 9 : 0;
+  const cls = 'page' + (p.font === 'sans' ? ' sans' : '') + (p.bg === 'cream' ? ' cream' : '') + (p.frame ? ' framed' : '') + (p.runHead ? ' hasrh' : '');
+  const sty = `--fs:${+p.fs || 1};--m:${m}mm;--cols:${cols}`;
+  const colW = (210 - 2 * m - (cols - 1) * gap) / cols;
+  const me = document.createElement('div');
+  me.className = cls + ' measure p1'; me.style.cssText = sty + ';width:210mm';
+  me.innerHTML = `<div class="ptitle" style="width:${210 - 2 * m}mm">${titleH}</div><div class="col" style="width:${colW}mm">${B.map(b => `<div class="blk${b.ah ? ' ah' : ''}">${b.h}</div>`).join('')}</div>`;
+  document.body.appendChild(me);
+  const tH = me.querySelector('.ptitle').getBoundingClientRect().height + 12;
+  const hs = [...me.querySelectorAll('.col>.blk')].map(e => e.getBoundingClientRect().height);
+  me.remove();
+  const base = (297 - 2 * m - FH) * MM - 6, cap1 = base - tH, capN = base - RH * MM;
+  const pages = [{ cols: [[]] }]; let ci = 0, used = 0, cap = cap1;
+  const nextCol = () => { const pg = pages[pages.length - 1]; if (ci + 1 < cols) { pg.cols.push([]); ci++; } else { pages.push({ cols: [[]] }); ci = 0; } used = 0; cap = pages.length === 1 ? cap1 : capN; };
+  for (let i = 0; i < B.length;) {
+    let j = i; while (B[j].keep && j + 1 < B.length) j++;
+    let uh = 0; for (let k = i; k <= j; k++) uh += hs[k];
+    const pg = pages[pages.length - 1];
+    if (B[i].pb && p.pbGroup && (pages.length > 1 || ci > 0 || used > 0)) { pages.push({ cols: [[]] }); ci = 0; used = 0; cap = capN; }
+    else if (used > 0 && used + uh > cap) nextCol();
+    const col = pages[pages.length - 1].cols[ci];
+    for (let k = i; k <= j; k++) col.push(k);
+    used += uh; i = j + 1;
+  }
+  const mention = o.cavino ? `<span class="fm"><img src="logo.svg" alt="" width="14" height="14"><span>Cette carte des vins est gérée avec Domo<b>Cave</b>, l’application de gestion de cave à vin.</span></span>` : '';
+  const N = pages.length;
+  $('#pages').innerHTML = pages.map((pg, n) => `<section class="${cls}${n ? '' : ' p1'}" style="${sty}">
+    ${p.runHead && n ? `<div class="prh">${esc(cfg.title)}</div>` : ''}${n ? '' : `<div class="ptitle">${titleH}</div>`}
+    <div class="pbody">${pg.cols.map(c => `<div class="col">${c.map((k, r) => `<div class="blk${r ? '' : ' first'}${B[k].ah ? ' ah' : ''}">${B[k].h}</div>`).join('')}</div>`).join('')}</div>
+    ${FH ? `<div class="pfoot">${mention}${p.pageNum ? `<span class="fn">Page ${n + 1} / ${N}</span>` : ''}</div>` : ''}</section>`).join('');
+  nPages = N; if (window.infoPages) infoPages();
+  fit();
+}
+function fit() {                                   // aperçu à l'écran : réduit les pages pour tenir dans le volet
+  const sh = $('#sheet'), pg = $('#pages'); if (!sh || !pg) return;
+  const w = 210 * MM, z = Math.min(1, Math.max(.3, (sh.clientWidth - 16) / w));
+  pg.style.zoom = z;
+}
+window.addEventListener('resize', fit);
+if (window.ResizeObserver) new ResizeObserver(fit).observe(document.getElementById('sheet'));
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (last) paginate(...last); });
+
+function render() {
+  const o = cfg.opts, shown = wines.filter(w => !cfg.hide[w.key]);
+  const gval = w => cfg.group === 'none' ? '' : (w[cfg.group] || '').toString().trim();
+  const groups = new Map();
+  for (const w of shown) { const g = gval(w); (groups.get(g) || groups.set(g, []).get(g)).push(w); }
+  let keys = [...groups.keys()];
+  keys.sort(cfg.group === 'color' ? (a, b) => ORDER.indexOf(a) - ORDER.indexOf(b) : (a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b, 'fr'));
+  const cmp = {
+    name: (a, b) => (a.name || '').localeCompare(b.name || '', 'fr'),
+    vintage: (a, b) => (+a.vintage || 0) - (+b.vintage || 0) || (a.name || '').localeCompare(b.name || '', 'fr'),
+    price: (a, b) => (parseFloat(String(cfg.price[a.key]).replace(',', '.')) || 1e9) - (parseFloat(String(cfg.price[b.key]).replace(',', '.')) || 1e9)
+  }[cfg.sort];
+  const line = w => {
+    const title = (o.qty && w.qty ? `<span class="qty">${w.qty}×</span> ` : '') + esc(w.name) + (o.vintage && w.vintage ? ` <em>${esc(w.vintage)}</em>` : '');
+    const det = [o.producer && w.producer, o.region && w.appellation, o.region && w.region !== w.appellation && w.region, o.grape && w.grape, o.volume && w.volume].filter(Boolean).map(esc).join(' · ');
+    const notes = [o.notes && w.notes ? `<i>${esc(w.notes)}</i>` : '', o.pairings && w.pairings ? `<i>À table : ${esc(w.pairings)}</i>` : ''].filter(Boolean).join('<br>');
+    const pv = cfg.price[w.key] || w.price, price = o.price && pv ? money(pv) : '';
+    return `<div class="wine"><div class="n">${title}</div><div class="l${price ? ' on' : ''}"></div><div class="p">${price}</div>${det || notes ? `<div class="d">${det}${det && notes ? '<br>' : ''}${notes}</div>` : ''}</div>`;
+  };
+  const uniq = a => [...new Set(a.map(x => String(x || '').trim()).filter(Boolean))], nb = (n, s, p = s + 's') => n + ' ' + (n > 1 ? p : s);
+  const mat = w => { const t = String(w.window || ''), ys = (t.match(/\b(19|20)\d{2}\b/g) || []).map(Number), y = new Date().getFullYear(); if (!ys.length) return false; let lo, hi; if (ys.length >= 2) { lo = Math.min(...ys); hi = Math.max(...ys); } else if (/avant|jusqu/i.test(t)) { lo = 0; hi = ys[0]; } else if (/depuis|partir|apr[eè]s|d[eè]s/i.test(t)) { lo = ys[0]; hi = 9999; } else lo = hi = ys[0]; return y >= lo && y <= hi; };
+  const stats = (() => {
+    const L = [], n = shown.length, bt = shown.reduce((a, w) => a + (w.qty || 1), 0);
+    if (o.refs) L.push(`${nb(n, 'référence')} · ${nb(bt, 'bouteille')} en cave`);
+    if (o.split) { const c = ['effervescent', 'blanc', 'rosé', 'rouge', ''].map(k => [k, shown.filter(w => (w.color || '') === k).length]).filter(x => x[1]); L.push(c.map(([k, v]) => `${v} ${LABEL[k].replace('Vins ', '').toLowerCase().replace(/s$/, v > 1 ? 's' : '')}`).join(' · ')); }
+    if (o.origin) { const p = [[uniq(shown.map(w => w.appellation)).length, 'appellation'], [uniq(shown.map(w => w.region)).length, 'région', 'régions'], [uniq(shown.map(w => w.country)).length, 'pays', 'pays']].filter(x => x[0]); if (p.length) L.push(p.map(x => nb(x[0], x[1], x[2])).join(' · ')); }
+    if (o.vintages) { const y = shown.map(w => +w.vintage).filter(v => v > 1800 && v < 2100); if (y.length) L.push(Math.min(...y) === Math.max(...y) ? `Millésime ${y[0]}` : `Millésimes de ${Math.min(...y)} à ${Math.max(...y)}`); }
+    if (o.drink) { const d = shown.filter(mat).length; if (d) L.push(`${nb(d, 'référence')} à boire en ce moment`); }
+    if (o.prices) { const p = shown.map(w => parseFloat(String(cfg.price[w.key] || w.price).replace(',', '.'))).filter(v => v > 0); if (o.price && p.length) L.push(`Prix de ${money(String(Math.min(...p)))} à ${money(String(Math.max(...p)))}`); }
+    return L.length ? `<div class="stats">${L.map(esc).join('<br>')}</div>` : '';
+  })();
+  const dateTxt = new Date().toLocaleDateString((window.LOCALE || 'fr-FR'), { day: 'numeric', month: 'long', year: 'numeric' });
+  const titleH = `<h1>${esc(cfg.title)}</h1>${cfg.subtitle ? `<p class="sub">${esc(cfg.subtitle)}</p>` : ''}${o.date ? `<p class="edate">Carte éditée le ${dateTxt}</p>` : ''}<div class="orn">✦</div>${stats}`;
+  const B = [];                                  // blocs à répartir sur les pages A4
+  const head1 = k => B.push({ h: `<h2>${esc(cfg.group === 'color' ? LABEL[k] : k || 'Autres')}</h2><div class="orn">✦</div>`, keep: 1, pb: 1 });
+  if (!shown.length) B.push({ h: '<p class="empty">Aucun vin à afficher.</p>' });
+  const g2 = cfg.group !== 'none' && cfg.group2 && cfg.group2 !== cfg.group ? cfg.group2 : '';
+  const g2val = w => String((g2 === 'color' ? (w.color || '') : w[g2]) || '').trim(), g2label = k => g2 === 'color' ? LABEL[k] : k || 'Autres';
+  for (const k of keys) {
+    if (g2) {
+      const sub = new Map(); for (const w of groups.get(k)) { const v = g2val(w); (sub.get(v) || sub.set(v, []).get(v)).push(w); }
+      const sk = [...sub.keys()].sort(g2 === 'color' ? (a, b) => ORDER.indexOf(a) - ORDER.indexOf(b) : (a, b) => !a ? 1 : !b ? -1 : a.localeCompare(b, 'fr'));
+      head1(k);
+      sk.forEach((v, n) => { B.push({ h: `<h3 class="sub2">${esc(g2label(v))}</h3>`, keep: 1, ah: !n }); sub.get(v).sort(cmp).forEach(w => B.push({ h: line(w) })); });
+      continue;
+    }
+    if (cfg.group !== 'none') head1(k);
+    groups.get(k).sort(cmp).forEach(w => B.push({ h: line(w) }));
+  }
+  paginate(titleH, B);
+  document.title = cfg.title || 'Carte des vins';
+}
+
+$('#title').value = cfg.title; $('#subtitle').value = cfg.subtitle; $('#group').value = cfg.group; $('#sort').value = cfg.sort; $('#group2').value = cfg.group2 || '';
+$('#title').oninput = e => { cfg.title = e.target.value; save(); render(); };
+$('#subtitle').oninput = e => { cfg.subtitle = e.target.value; save(); render(); };
+$('#group').onchange = e => { cfg.group = e.target.value; save(); render(); };
+$('#group2').onchange = e => { cfg.group2 = e.target.value; save(); render(); };
+$('#sort').onchange = e => { cfg.sort = e.target.value; save(); render(); };
+document.querySelectorAll('[data-opt]').forEach(c => { c.checked = !!cfg.opts[c.dataset.opt]; c.onchange = () => { cfg.opts[c.dataset.opt] = c.checked ? 1 : 0; save(); render(); }; });
+
+{ const p = cfg.print;
+  const sel = { pMargin: 'margin', pFs: 'fs', pFont: 'font', pCols: 'cols', pBg: 'bg' };
+  for (const [id, k] of Object.entries(sel)) { const e = $('#' + id); e.value = String(p[k]); if (e.value !== String(p[k])) e.selectedIndex = 1; e.onchange = () => { p[k] = k === 'font' || k === 'bg' ? e.value : +e.value; save(); render(); }; }
+  document.querySelectorAll('[data-popt]').forEach(c => { c.checked = !!p[c.dataset.popt]; c.onchange = () => { p[c.dataset.popt] = c.checked ? 1 : 0; save(); render(); }; });
+}
+
+/* ---------- Bandeau : compteurs, modèles, filtre de la liste ---------- */
+function counters() {
+  const cnt = (id, sel) => { const d = document.getElementById(id), n = d && d.querySelector('.mnCnt'); if (!n || n.id === 'pgInfo') return; const c = d.querySelectorAll(sel); n.textContent = [...c].filter(x => x.checked).length + '/' + c.length; };
+  cnt('dInfo', '[data-opt]'); cnt('dHead', '[data-opt]');
+  const l = document.querySelectorAll('#list [data-k]'); $('#selCnt').textContent = [...l].filter(x => x.checked).length + '/' + l.length;
+}
+const PRE = {
+  resto:  { producer: 1, vintage: 1, region: 1, grape: 0, volume: 0, notes: 0, pairings: 0, price: 1, qty: 0, date: 1, refs: 0, split: 0, origin: 0, vintages: 0, drink: 0, prices: 0 },
+  detail: { producer: 1, vintage: 1, region: 1, grape: 1, volume: 1, notes: 0, pairings: 1, price: 1, qty: 0, date: 1, refs: 1, split: 0, origin: 0, vintages: 0, drink: 0, prices: 0 },
+  liste:  { producer: 0, vintage: 1, region: 0, grape: 0, volume: 0, notes: 0, pairings: 0, price: 1, qty: 0, date: 0, refs: 0, split: 0, origin: 0, vintages: 0, drink: 0, prices: 0 }
+};
+document.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => {
+  Object.assign(cfg.opts, PRE[b.dataset.pre]); save();
+  document.querySelectorAll('[data-opt]').forEach(c => { c.checked = !!cfg.opts[c.dataset.opt]; });
+  counters(); render(); toast2('Modèle « ' + b.textContent + ' » appliqué');
+});
+function toast2(t) { const el = $('#pgInfo'); if (!el) return; const o = el.textContent; el.textContent = t; setTimeout(() => { el.textContent = o; infoPages(); }, 1800); }
+var nPages = 0;
+function infoPages() { const e = $('#pgInfo'); if (e) e.textContent = nPages + (nPages > 1 ? ' pages' : ' page'); }
+function wFilter() { const q = ($('#wq').value || '').toLowerCase().trim(); document.querySelectorAll('#list li').forEach(li => { li.hidden = !!q && !(li.dataset.s || li.textContent.toLowerCase()).includes(q); }); }
+$('#wq').oninput = wFilter;
+const setAll = v => { document.querySelectorAll('#list li:not([hidden]) [data-k]').forEach(c => { c.checked = v; cfg.hide[c.dataset.k] = !v; }); save(); render(); };
+$('#selAll').onclick = () => setAll(true); $('#selNone').onclick = () => setAll(false);
+document.querySelector('.tools').addEventListener('change', e => { if (e.target.matches('[data-opt],[data-k]')) counters(); });
+$('#print').onclick = () => window.print();
+$('#reload').onclick = load;
+// version téléphone (QR code) : on publie ici les réglages de la carte ; les prix ne sont jamais envoyés
+window.beforeQr = async () => {
+  const body = { hide: cfg.hide };   // les autres réglages de la carte téléphone sont dans Configuration > Carte Invité
+  await fetch('/api/menu-config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+};
+load().catch(e => { $('#pages').innerHTML = '<p class="empty">Impossible de lire la cave : ' + esc(e.message) + '</p>'; });
+</script>
+<script src="qr.js"></script>
+<script src="panes.js"></script>
+<script src="qrdialog.js"></script>
+</body>
+</html>

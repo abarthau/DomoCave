@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+tests
+docs
+installer
+scripts
+docker
+data
+data.json
+data.json.tmp
+*.md
