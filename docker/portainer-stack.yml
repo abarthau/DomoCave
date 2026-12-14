@@ -8,14 +8,14 @@ services:
     container_name: domocave
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3000:3000"                  # Facultatif : changez le nombre de gauche si le port 3000 est déjà pris (ex. "3010:3000")
     environment:
-      TZ: "Europe/Paris"
-      CAVE_PASSWORD: "${CAVE_PASSWORD:-}"
-      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
-      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      TZ: "Europe/Paris"                                  # Facultatif : votre fuseau horaire
+      CAVE_PASSWORD: "${CAVE_PASSWORD:-}"                 # Facultatif (recommandé) : mot de passe initial, modifiable ensuite dans l'appli
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"               # Facultatif : recherche de fiche par IA (clé gratuite Google AI Studio)
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"         # Facultatif : recherche de fiche par IA avec Claude
     volumes:
-      - domocave-data:/data
+      - domocave-data:/data   # Vos données (volume Docker). Facultatif : remplacez par un dossier, voir plus bas
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]

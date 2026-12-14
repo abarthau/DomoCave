@@ -93,8 +93,8 @@
   let wRacks = [];
   const wv = () => ({
     view: $('#wView').value, mode: $('#wMode').value, title: $('#wTitle').value.trim(), showTotal: $('#wTotal').checked, showColors: $('#wColors').checked, showDrink: $('#wDrink').checked,
-    btnCarte: $('#wBtnCarte').checked, btnApp: $('#wBtnApp').checked, btnMode: $('#wBtnMode').checked, soon: $('#wSoon').checked, soonMax: +$('#wSoonMax').value || 6, detail: $('#wDetail').checked, racks: [...document.querySelectorAll('#wRacks input:checked')].map(i => i.value),
-    theme: $('#wTheme').value, bg: $('#wBg').value, size: +$('#wSize').value, gap: +$('#wGap').value, refresh: Math.max(30, Math.round((+$('#wRefresh').value || 5) * 60))
+    btnCarte: $('#wBtnCarte').checked, btnApp: $('#wBtnApp').checked, btnMode: $('#wBtnMode').checked, logo: $('#wLogo').checked, soon: $('#wSoon').checked, soonMax: +$('#wSoonMax').value || 6, detail: $('#wDetail').checked, racks: [...document.querySelectorAll('#wRacks input:checked')].map(i => i.value),
+    theme: $('#wTheme').value, bg: $('#wBg').value, size: +$('#wSize').value, gap: +$('#wGap').value, base: $('#wBase').value.trim(), boxW: +$('#wW').value || 520, boxH: +$('#wH').value || 340, refresh: Math.max(30, Math.round((+$('#wRefresh').value || 5) * 60))
   });
   const wBase = () => ($('#wBase').value.trim() || location.origin).replace(/\/+$/, '');
   function wRefreshCode() {
@@ -118,32 +118,56 @@
   function wPreview() {   // l'aperçu reçoit les réglages du formulaire dans l'adresse : visible avant l'enregistrement
     clearTimeout(wTimer);
     wTimer = setTimeout(() => {
-      const o = wv(), p = new URLSearchParams({ view: o.view, mode: o.mode, title: o.title, total: +o.showTotal, colors: +o.showColors, drink: +o.showDrink, soon: +o.soon, soonmax: o.soonMax, detail: +o.detail, carte: +o.btnCarte, app: +o.btnApp, modebtn: +o.btnMode, theme: o.theme, bg: o.bg, d: o.size, gap: o.gap, refresh: o.refresh });
+      const o = wv(), p = new URLSearchParams({ view: o.view, mode: o.mode, title: o.title, total: +o.showTotal, colors: +o.showColors, drink: +o.showDrink, soon: +o.soon, soonmax: o.soonMax, detail: +o.detail, carte: +o.btnCarte, app: +o.btnApp, logo: +o.logo, modebtn: +o.btnMode, theme: o.theme, bg: o.bg, d: o.size, gap: o.gap, refresh: o.refresh });
       if (o.racks.length) p.set('rackid', o.racks.join(','));
       const box = $('#wPrevBox'); box.classList.toggle('light', o.theme === 'light'); box.style.height = (+$('#wH').value || 340) + 'px'; box.style.width = Math.min(+$('#wW').value || 520, 900) + 'px';
+      if (window.secTok) p.set('t', window.secTok);   // le jeton du widget (s'il existe) : sans lui, l'aperçu serait refusé (HTTP 403)
       $('#wPrev').src = '/widget.html?' + p.toString();
     }, 250);
   }
+  /* Jeton du widget : indique clairement s'il est présent ou absent, et permet de le générer ou le retirer ici (même réglage que Profil et sécurité) */
+  function wTokView() {
+    const box = $('#wTok'); if (!box) return; const t = window.secTok || '';
+    box.className = 'tokline ' + (t ? 'tok-on' : 'tok-off');
+    box.innerHTML = t
+      ? '<p><b>Jeton du widget : présent.</b> <span>Il est ajouté automatiquement à l\'adresse du code ci-dessous (Jeedom), au code Home Assistant et à l\'aperçu. Sans lui, le widget est refusé.</span></p><p><button type="button" id="wTokNew">Générer un nouveau jeton</button> <button type="button" id="wTokDel">Retirer le jeton</button></p>'
+      : '<p><b>Jeton du widget : absent.</b> <span>Le widget est lisible, sans mot de passe, par toute personne qui connaît son adresse sur le réseau local (lecture seule, sans prix). Un jeton ajoute une clé secrète à l\'adresse.</span></p><p><button type="button" id="wTokNew">Générer un jeton</button></p>';
+  }
+  const wTokPost = async v => { try { const r = await api('/api/security', 'POST', { widgetToken: v }); window.secTok = r.widgetToken || ''; document.dispatchEvent(new Event('sectok')); if (window.secLoad) window.secLoad(); $('#wMsg').textContent = v === 'new' ? 'Nouveau jeton généré : mettez à jour le widget dans Jeedom / Home Assistant.' : 'Jeton retiré.'; } catch (e) { $('#wMsg').textContent = 'Échec : ' + e.message; } };
+  document.addEventListener('click', e => {
+    if (e.target.closest('#wTokNew')) { if (!window.secTok || confirm('Générer un nouveau jeton : le widget Jeedom / Home Assistant actuel cessera de fonctionner tant que vous ne l\'aurez pas mis à jour. Continuer ?')) wTokPost('new'); }
+    else if (e.target.closest('#wTokDel')) wTokPost('');
+  });
   async function widLoad() {
     try {
-      const [s, w] = await Promise.all([api('/api/settings'), api('/api/widget')]), c = s.widget || {};
+      const sec = await api('/api/security').catch(() => null); if (sec) window.secTok = sec.widgetToken || '';   // d'abord le jeton : sans lui, /api/widget répond 403 et rien ne se rechargeait
+      const [s, w] = await Promise.all([api('/api/settings'), api('/api/widget' + (window.secTok ? '?t=' + encodeURIComponent(window.secTok) : ''))]), c = s.widget || {};
+      wTokView();
       wRacks = w.racks.map(r => ({ id: r.id, name: r.name }));
       $('#wView').value = c.view || 'both'; $('#wMode').value = c.mode || 'color'; $('#wTitle').value = c.title || ''; $('#wTotal').checked = c.showTotal !== false; $('#wColors').checked = c.showColors !== false; $('#wDrink').checked = c.showDrink !== false;
-      $('#wSoon').checked = c.soon !== false; $('#wSoonMax').value = c.soonMax || 6; $('#wDetail').checked = c.detail !== false; $('#wBtnCarte').checked = c.btnCarte !== false; $('#wBtnApp').checked = c.btnApp !== false; $('#wBtnMode').checked = c.btnMode !== false;
+      $('#wSoon').checked = c.soon !== false; $('#wSoonMax').value = c.soonMax || 6; $('#wDetail').checked = c.detail !== false; $('#wBtnCarte').checked = c.btnCarte !== false; $('#wBtnApp').checked = c.btnApp !== false; $('#wBtnMode').checked = c.btnMode !== false; $('#wLogo').checked = c.logo === true;
       $('#wRacks').innerHTML = wRacks.length ? wRacks.map(r => `<label><input type="checkbox" value="${esc(r.id)}" ${(c.racks || []).includes(r.id) ? 'checked' : ''}> ${esc(r.name)}</label>`).join('') : '<span class="muted">Aucun casier.</span>';
       $('#wTheme').value = c.theme || 'auto'; $('#wBg').value = c.bg || 'transparent'; $('#wSize').value = c.size || 18; $('#wGap').value = c.gap ?? 10; $('#wRefresh').value = Math.max(1, Math.round((c.refresh || 300) / 60));
       let b = {}; try { b = JSON.parse(localStorage.getItem('widgetBox') || '{}'); } catch {}
-      $('#wW').value = b.w || 520; $('#wH').value = b.h || 340;
-      let base = ''; try { base = localStorage.getItem('qrBase') || ''; } catch {} $('#wBase').value = $('#wBase').value || base || location.origin;
+      $('#wW').value = c.boxW || b.w || 520; $('#wH').value = c.boxH || b.h || 340;   // enregistrés sur le serveur ; l'ancien stockage du navigateur ne sert qu'en repli
+      let base = ''; try { base = localStorage.getItem('qrBase') || ''; } catch {} $('#wBase').value = c.base || $('#wBase').value || base || location.origin;
       $('#wMsg').textContent = ''; wRefreshCode(); wPreview();
     } catch (e) { $('#wMsg').textContent = 'Lecture impossible : ' + e.message; }
   }
   document.querySelector('[data-panel=wid]').addEventListener('input', e => { if (e.target.id === 'wBase' || e.target.id === 'wW' || e.target.id === 'wH' || e.target.id === 'wSize' || e.target.id === 'wGap') wRefreshCode(); wPreview(); });
   document.querySelector('[data-panel=wid]').addEventListener('change', wPreview);
-  $('#wSave').onclick = async () => {
-    try { await api('/api/settings', 'POST', { widget: wv() }); $('#wMsg').textContent = 'Enregistré : le widget Jeedom se mettra à jour au prochain rafraîchissement.'; toast('Widget enregistré'); }
+  document.addEventListener('sectok', () => { wTokView(); wRefreshCode(); wPreview(); });   // jeton généré ou retiré : code et aperçu suivent
+  /* Enregistrement sur le serveur (settings.json) : conservé après un redémarrage. Il est automatique quelques instants après chaque modification ; le bouton reste pour le faire tout de suite. */
+  let wSaveTimer = null;
+  async function wSaveNow(auto) {
+    clearTimeout(wSaveTimer);
+    try { await api('/api/settings', 'POST', { widget: wv() }); $('#wMsg').textContent = auto ? 'Enregistré automatiquement.' : 'Enregistré : le widget Jeedom se mettra à jour au prochain rafraîchissement.'; if (!auto) toast('Widget enregistré'); }
     catch (e) { $('#wMsg').textContent = 'Échec : ' + e.message; }
-  };
+  }
+  const wAuto = e => { if (!e.target.closest('#wSave') && e.target.matches('input:not([readonly]), select, textarea:not([readonly])')) { $('#wMsg').textContent = 'Modification…'; clearTimeout(wSaveTimer); wSaveTimer = setTimeout(() => wSaveNow(true), 900); } };
+  document.querySelector('[data-panel=wid]').addEventListener('input', wAuto);
+  document.querySelector('[data-panel=wid]').addEventListener('change', wAuto);
+  $('#wSave').onclick = () => wSaveNow(false);
   $('#wCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#wCode').value); toast('Code copié'); } catch { $('#wCode').select(); toast('Sélectionné : copiez avec Ctrl+C'); } };
   const HELP = { gen: 'config', dash: 'dash', fiche: 'graphiques', rstat: 'casiers', shop: 'accord', data: 'sauv', bin: 'benne', clim: 'climat', menu: 'carte', wid: 'widget', ai: 'ia', sec: 'secu', diag: 'depann', ver: 'config' };
   function tab(t) {

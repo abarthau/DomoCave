@@ -5,7 +5,7 @@
 services:
   cave:
     image: node:22-alpine
-    container_name: cave-a-vin
+    container_name: domocave
     working_dir: /app
     # Au démarrage on installe « samba-client » (sauvegarde sur un partage Samba, Configuration > Données) ; si le serveur n'a pas Internet, ce n'est pas bloquant.
     command: ["sh", "-c", "apk add --no-cache samba-client >/dev/null 2>&1; exec node server.js"]
@@ -16,19 +16,19 @@ services:
     pids_limit: 200
     mem_limit: 512m
     ports:
-      - "3000:3000"                      # à changer à gauche si le port 3000 est déjà pris sur le serveur (ex. "3010:3000")
+      - "3000:3000"                      # Facultatif : à changer à gauche si le port 3000 est déjà pris sur le serveur (ex. "3010:3000")
     environment:
       HOST: "0.0.0.0"
       PORT: "3000"
       DATA_DIR: "/data"
-      TZ: "Europe/Paris"
-      AUTO_RESTART: "1"                  # redémarre tout seul quand server.js est remplacé par le script de déploiement
-      CAVE_PASSWORD: "${CAVE_PASSWORD:-}"      # recommandé : choisissez un mot de passe (variable d'environnement de la pile)
-      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"    # facultatif : recherche de fiche complète (clé gratuite Google AI Studio)
-      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"  # facultatif
+      TZ: "Europe/Paris"                 # Facultatif : votre fuseau horaire
+      AUTO_RESTART: "1"                  # Facultatif : redémarre tout seul quand server.js est remplacé par le script de déploiement
+      CAVE_PASSWORD: "${CAVE_PASSWORD:-}"      # Facultatif (recommandé) : choisissez un mot de passe (variable d'environnement de la pile)
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"    # Facultatif : recherche de fiche complète (clé gratuite Google AI Studio)
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"  # Facultatif : recherche de fiche avec Claude
     volumes:
-      - /volume1/docker/cave-a-vin/app:/app:ro     # les fichiers de l'appli (server.js, public/, package.json)
-      - /volume1/docker/cave-a-vin/data:/data      # vos données (data.json) : à sauvegarder
+      - /volume1/docker/domocave/app:/app:ro     # les fichiers de l'appli (server.js, public/, package.json)
+      - /volume1/docker/domocave/data:/data      # vos données (data.json) : à sauvegarder
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/healthz"]
       interval: 30s

@@ -38,8 +38,8 @@ Méthode la plus simple : l'image Docker prête à l'emploi et la pile Portainer
 Ce qui suit décrit la variante « dossier monté » (docker/docker-compose.mounted.yml) : aucune image à construire,
 et les mises à jour se font par simple copie des fichiers.
 
-a) Dans File Station, créez : /docker/cave-a-vin/app et /docker/cave-a-vin/data
-   (donc /volume1/docker/cave-a-vin/... ; adaptez les chemins du fichier docker-compose.mounted.yml si votre volume diffère)
+a) Dans File Station, créez : /docker/domocave/app et /docker/domocave/data
+   (donc /volume1/docker/domocave/... ; adaptez les chemins du fichier docker-compose.mounted.yml si votre volume diffère)
 b) Copiez dans "app" : server.js, package.json et le dossier public.
    Copiez dans "data" : votre data.json actuel (pour garder vos bouteilles).
 c) Portainer : Stacks > Add stack > Web editor : collez le contenu de docker/docker-compose.mounted.yml.
@@ -49,7 +49,7 @@ c) Portainer : Stacks > Add stack > Web editor : collez le contenu de docker/doc
 d) Ouvrez http://IP-DU-SERVEUR:3000 (le mot de passe est demandé ; l'identifiant est celui défini dans Configuration > Profil et sécurité, libre s'il n'y en a pas).
 e) Mise à jour de l'appli : copiez les nouveaux fichiers (server.js, package.json, public/) dans le dossier « app » monté par le conteneur
    sans toucher à data.json. Si server.js a changé, le conteneur redémarre tout seul (AUTO_RESTART) ; sinon rechargez la page avec Ctrl+F5.
-f) Sauvegarde : le dossier /docker/cave-a-vin/data contient tout (data.json, réglages, sauvegardes). Ajoutez-le à une tâche Hyper Backup.
+f) Sauvegarde : le dossier /docker/domocave/data contient tout (data.json, réglages, sauvegardes). Ajoutez-le à une tâche Hyper Backup.
 g) Un Dockerfile est fourni si vous préférez construire une image (docker build -t domocave .).
    Il n'a pas été testé sur votre serveur.
 h) Machine virtuelle ou autre serveur : le même fichier fonctionne partout où Docker est installé
@@ -99,6 +99,9 @@ WIDGET JEEDOM
 Design Jeedom > mode édition > ajouter un élément Texte/HTML, puis coller :
   <iframe src="https://IP-DU-SERVEUR:3001/widget.html" style="width:520px;height:340px;border:0;background:transparent"></iframe>
 (le code prêt à copier est dans Configuration > Widget). Jeedom en https : utilisez l'adresse https du widget.
+Les réglages (contenu, apparence, petit logo DomoCave, boutons, adresse du serveur, taille du cadre) s'enregistrent tout seuls sur le serveur et sont conservés après un redémarrage.
+Jeton facultatif : une clé secrète ajoutée à l'adresse du widget (?t=...). L'état (présent ou absent) est affiché en haut de Configuration > Widget, avec les boutons pour le générer ou le retirer.
+VERIFIER LES MISES A JOUR : Configuration > Version et fichiers > « Vérifier les mises à jour » interroge le dépôt GitHub de DomoCave (à votre demande seulement).
 
 
 VARIABLES DISPONIBLES
@@ -130,5 +133,5 @@ FUSION DES DOUBLONS (public/doublons.js)
 
 VIE PRIVÉE ET LICENCE
 ---------------------
-Vie privée / RGPD : DomoCave tourne uniquement chez vous, sans compte en ligne, sans statistiques ni pistage. Seules les fonctions que vous déclenchez contactent l'extérieur (recherche code-barres, recherche web ou lecture d'étiquette par IA avec votre clé, bonnes affaires, moteur OCR, polices Google Fonts). Détail dans l'Aide, rubrique « Vie privée et RGPD ».
+Vie privée / RGPD : DomoCave tourne uniquement chez vous, sans compte en ligne, sans statistiques ni pistage. Seules les fonctions que vous déclenchez contactent l'extérieur (recherche code-barres, vérification des mises à jour sur GitHub, recherche web ou lecture d'étiquette par IA avec votre clé, bonnes affaires, moteur OCR, polices Google Fonts). Détail dans l'Aide, rubrique « Vie privée et RGPD ».
 Licence : DomoCave est un logiciel libre sous licence GNU AGPL-3.0 (voir NOTICE.txt). Utilisation personnelle ou familiale : aucune obligation. Si vous modifiez le code et le proposez à d autres utilisateurs, vous devez leur donner accès aux sources de votre version.

@@ -58,7 +58,7 @@ Step by step: **[docs/INSTALL.md](docs/INSTALL.md)**. Then open **Configuration 
 
 ## Privacy by design
 
-DomoCave runs only at your place. It sends no statistics and has no online account. It contacts the outside only for features you trigger yourself (barcode database lookup, optional AI search with your own key). The wine list for guests never shows prices, positions or your notes. Details in the in-app help ("Privacy / GDPR") and in [SECURITY.md](SECURITY.md).
+DomoCave runs only at your place. It sends no statistics and has no online account. It contacts the outside only for features you trigger yourself (barcode database lookup, optional AI search with your own key, update check on GitHub). The wine list for guests never shows prices, positions or your notes. Details in the in-app help ("Privacy / GDPR") and in [SECURITY.md](SECURITY.md).
 
 ## Under the hood
 

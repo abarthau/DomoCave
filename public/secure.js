@@ -11,7 +11,7 @@
       $('#secFix').onclick = () => { try { sessionStorage.setItem('cfgTab', 'sec'); } catch {} $('#cfgBtn').click(); };
     } else b.hidden = true;
   };
-  async function fetchSec() { try { cur = await api('/api/security'); window.secTok = cur.widgetToken || ''; banner(cur); } catch {} return cur; }
+  async function fetchSec() { try { cur = await api('/api/security'); const old = window.secTok; window.secTok = cur.widgetToken || ''; banner(cur); if (old !== undefined && old !== window.secTok) document.dispatchEvent(new Event('sectok')); } catch {} return cur; }
   fetchSec();
   window.secLoad = async function () {
     const c = await fetchSec(); if (!c || !$('#secList')) return;
@@ -22,7 +22,7 @@
       + li(c.encrypted, c.encrypted ? 'Les copies Samba sont chiffrées.' : 'Les copies Samba ne sont pas chiffrées (Configuration &gt; Données &gt; Samba).')
       + `<li class="ok"><b aria-hidden="true">i</b> ${c.sessions} session(s) ouverte(s).</li>`;
     $('#secHttps').checked = !!c.httpsOnly;
-    $('#secTok').textContent = c.widgetToken || 'aucun'; $('#secTokDel').hidden = !c.widgetToken;
+    $('#secTok').textContent = c.widgetToken || 'aucun'; $('#secTokDel').hidden = !c.widgetToken; if ((window.secTok || '') !== (c.widgetToken || '')) { window.secTok = c.widgetToken || ''; document.dispatchEvent(new Event('sectok')); }
     $('#secEv').innerHTML = c.events.length ? c.events.map(l => '<li>' + esc2(l.replace('[sécurité] ', '')) + '</li>').join('') : '<li class="muted">Aucun événement pour l\'instant.</li>';
   };
   const say = (t, bad) => { const m = $('#secMsg'); if (m) { m.textContent = t; m.style.color = bad ? 'var(--st-bad)' : ''; } };

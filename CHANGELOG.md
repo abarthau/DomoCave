@@ -24,12 +24,15 @@ DomoCave was built for one private cellar, then shared for free. This is its fir
 ### Home automation
 - Cellar temperature and humidity from **Jeedom or Home Assistant**, with history, curves and import of past data.
 - Cellar light on / off, air conditioner or heater control (mode and setpoint), with safe limits.
-- Embeddable widget (Jeedom, Home Assistant).
+- Embeddable read-only widget (Jeedom, Home Assistant): racks, totals, "drink soon" list, optional small DomoCave logo, "Open DomoCave" and wine-list buttons. Settings (content, look, server address, frame size) are saved on the server automatically. An optional secret token protects its address; its status (present or missing) is shown in Configuration > Widget, with buttons to generate or remove it.
 
 ### Data, security, privacy
 - Everything stays on your machine: no online account, no statistics. Data in a readable JSON file under `data/`.
 - Password with login page, optional profile, session cookies, CSRF protection, security headers, brute-force limit, optional HTTPS enforcement.
 - Automatic local backups, encrypted copies to a Samba share, syslog output.
+
+### Updates
+- **Check for updates** button in Configuration > Version and files: asks the GitHub repository whether a newer release exists and links to its notes. Manual only, nothing is sent but the server's IP address.
 
 ### Install
 - Windows installer and portable ZIP (Node.js bundled), multi-architecture Docker image (amd64, arm64), Portainer stack, plain `node server.js`.

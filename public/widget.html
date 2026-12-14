@@ -73,6 +73,7 @@ body.card{background:var(--card)}
 #pop{cursor:pointer}
 #pop:hover{border-color:var(--wine)}
 #pop .x{position:absolute;top:2px;right:4px;width:22px;height:22px;border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.wl{display:flex;align-items:center;gap:8px;margin:0 0 6px}.wl img{display:block;flex:none}.wl .ttl{margin:0}
 .ttl{margin:0 0 6px;font-size:15px;font-weight:800;letter-spacing:-.01em}
 </style>
 </head>
@@ -100,7 +101,7 @@ body.card{background:var(--card)}
       title: q.has('title') ? q.get('title') : (c.title || ''), total: flag('total', c.showTotal !== false), colors: flag('colors', c.showColors !== false), drink: flag('drink', c.showDrink !== false),
       soon: flag('soon', c.soon !== false), soonMax: Math.min(12, Math.max(1, +q.get('soonmax') || c.soonMax || 6)), detail: flag('detail', c.detail !== false),
       gap: q.has('gap') ? Math.min(80, Math.max(0, +q.get('gap') || 0)) : (c.gap ?? 10),
-      carte: flag('carte', c.btnCarte !== false), app: flag('app', c.btnApp !== false),
+      carte: flag('carte', c.btnCarte !== false), app: flag('app', c.btnApp !== false), logo: flag('logo', c.logo === true),
       ids: (q.get('rackid') || (c.racks || []).join(',')).split(',').map(x => x.trim()).filter(Boolean), names: (q.get('rack') || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean)
     };
   }
@@ -108,10 +109,11 @@ body.card{background:var(--card)}
     if (!data) return;
     const o = opts(); let h = '';
     document.documentElement.dataset.theme = o.theme; document.documentElement.style.setProperty('--d', o.d + 'px'); document.documentElement.style.setProperty('--gap', o.gap + 'px'); document.body.classList.toggle('card', o.card);
-    if (o.title) h += `<h3 class="ttl">${esc(o.title)}</h3>`;
+    if (o.logo) h += `<div class="wl"><img src="logo.svg" alt="DomoCave" width="22" height="22">${o.title ? `<h3 class="ttl">${esc(o.title)}</h3>` : ''}</div>`;
+    else if (o.title) h += `<h3 class="ttl">${esc(o.title)}</h3>`;
     let btns = '', stats = '';
     const seg = o.modeBtn && o.view !== 'stats' ? `<div class="seg" role="group" aria-label="Couleur des bouteilles"><button type="button" data-mode="color" aria-pressed="${o.mode === 'color'}">Couleur</button><button type="button" data-mode="mature" aria-pressed="${o.mode === 'mature'}">Maturité</button></div>` : '';
-    if (o.carte || o.app || seg) btns = '<div class="btns">' + seg + (o.carte ? '<a class="btn" href="carte_des_vins.html" target="_blank" rel="noopener">Carte des vins</a>' : '') + (o.app ? '<a class="btn" href="./" target="_blank" rel="noopener">Ouvrir l\'appli</a>' : '') + '</div>';
+    if (o.carte || o.app || seg) btns = '<div class="btns">' + seg + (o.carte ? '<a class="btn" href="carte_des_vins.html" target="_blank" rel="noopener">Carte des vins</a>' : '') + (o.app ? '<a class="btn" href="./" target="_blank" rel="noopener">Ouvrir DomoCave</a>' : '') + '</div>';
     // légende : toujours au même endroit (dans la ligne de chiffres, après le total), en couleur du vin ou en maturité
     const chips = !o.colors ? '' : o.mode === 'mature'
       ? (data.maturite ? ['now', 'peak', 'soon', 'past', 'wait', 'unk'].filter(k => data.maturite[k]).map(k => `<span class="chip" title="${MAT[k]}"><i class="dot" style="background:${MCOL[k]};${k === 'unk' ? 'box-shadow:inset 0 0 0 1.5px var(--muted)' : ''}"></i><b>${data.maturite[k]}</b> ${(k === 'unk' ? 'non renseignée' : MAT[k].toLowerCase())}</span>`).join('') : '')

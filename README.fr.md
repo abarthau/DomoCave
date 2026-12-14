@@ -60,7 +60,7 @@ Pas à pas : **[docs/INSTALL.md](docs/INSTALL.md)**. Ouvrez ensuite **Configurat
 
 ## Vie privée
 
-DomoCave tourne uniquement chez vous, sans statistiques ni compte en ligne. Il ne contacte l'extérieur que pour les fonctions que vous déclenchez (recherche de code-barres, recherche IA avec votre clé). La carte des invités n'affiche jamais les prix, les emplacements ni vos notes. Détails dans l'Aide (« Vie privée et RGPD ») et dans [SECURITY.md](SECURITY.md).
+DomoCave tourne uniquement chez vous, sans statistiques ni compte en ligne. Il ne contacte l'extérieur que pour les fonctions que vous déclenchez (recherche de code-barres, recherche IA avec votre clé, vérification des mises à jour sur GitHub). La carte des invités n'affiche jamais les prix, les emplacements ni vos notes. Détails dans l'Aide (« Vie privée et RGPD ») et dans [SECURITY.md](SECURITY.md).
 
 ## Sous le capot
 

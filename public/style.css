@@ -1168,3 +1168,13 @@ details.mnF>*:not(summary){margin-left:14px;margin-right:14px}details.mnF>*:last
 .ctlbox{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--field)}
 .ctlbox strong{font-size:22px;line-height:1.15}.ctlbox strong small{font-size:14px;font-weight:600;color:var(--muted)}
 .ctlbtn{display:flex;flex-wrap:wrap;gap:6px}.ctlbtn button{min-width:44px;min-height:40px}.ctlbtn button[aria-pressed="true"]{background:var(--brass,#c9a04a);color:#2a1a10;border-color:transparent;font-weight:700}
+
+/* Vérification de mise à jour (Configuration > Version) */
+#verBox .updBox{margin:var(--sp-3) 0}
+#verBox .updNotes{white-space:pre-wrap;max-height:12rem;overflow:auto;margin:var(--sp-2) 0 0;padding:var(--sp-2);background:var(--bg-soft,rgba(0,0,0,.04));border-radius:6px;font:inherit;font-size:.9em}
+
+/* Configuration > Widget : état du jeton */
+.tokline{margin:var(--sp-3) 0;padding:var(--sp-2) var(--sp-3);border-radius:8px;border:1px solid var(--line);border-left-width:5px}
+.tokline p{margin:.2em 0}
+.tokline.tok-on{border-left-color:var(--st-ok,#2f9a55)}
+.tokline.tok-off{border-left-color:var(--brass,#d9a21b)}

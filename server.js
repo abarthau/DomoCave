@@ -38,12 +38,13 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 /* ---------- Journal (débogage) : DATA_DIR/logs/cave.log, 2 Mo max × 3 fichiers. LOG_LEVEL=debug pour tout tracer. ---------- */
 const LOG_DIR = path.join(DATA_DIR, 'logs'), LOG_FILE = path.join(LOG_DIR, 'cave.log'), LEVELS = { debug: 0, info: 1, warn: 2, error: 3 };
 const SET_FILE = path.join(DATA_DIR, 'settings.json');
-const WIDGET_DEF = { view: 'both', title: '', showTotal: true, showColors: true, showDrink: true, mode: 'color', btnMode: true, soon: true, soonMax: 6, racks: [], theme: 'auto', bg: 'transparent', size: 18, detail: true, refresh: 300, btnCarte: true, btnApp: true, gap: 10 };
+const WIDGET_DEF = { view: 'both', title: '', showTotal: true, showColors: true, showDrink: true, mode: 'color', btnMode: true, soon: true, soonMax: 6, racks: [], theme: 'auto', bg: 'transparent', size: 18, detail: true, refresh: 300, btnCarte: true, btnApp: true, logo: false, gap: 10, base: '', boxW: 520, boxH: 340 };
 const cleanWidget = w => {
   w = w || {}; const D = WIDGET_DEF, pick = (v, l, d) => l.includes(v) ? v : d, num = (v, lo, hi, d) => { v = Math.round(+v); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); }, b = (v, d) => v === undefined ? d : !!v;
   return { mode: pick(w.mode, ['color', 'mature'], D.mode), view: pick(w.view, ['both', 'racks', 'stats'], D.view), title: String(w.title ?? D.title).slice(0, 80), showTotal: b(w.showTotal, D.showTotal), showColors: b(w.showColors, D.showColors), showDrink: b(w.showDrink, D.showDrink),
     soon: b(w.soon, D.soon), soonMax: num(w.soonMax, 1, 12, D.soonMax), racks: Array.isArray(w.racks) ? w.racks.map(x => String(x).slice(0, 40)).slice(0, 100) : [], theme: pick(w.theme, ['auto', 'dark', 'light'], D.theme),
-    bg: pick(w.bg, ['transparent', 'card'], D.bg), size: num(w.size, 8, 60, D.size), detail: b(w.detail, D.detail), refresh: num(w.refresh, 30, 86400, D.refresh), btnCarte: b(w.btnCarte, D.btnCarte), btnApp: b(w.btnApp, D.btnApp), btnMode: b(w.btnMode, D.btnMode), gap: num(w.gap, 0, 80, D.gap) };
+    bg: pick(w.bg, ['transparent', 'card'], D.bg), size: num(w.size, 8, 60, D.size), detail: b(w.detail, D.detail), refresh: num(w.refresh, 30, 86400, D.refresh), btnCarte: b(w.btnCarte, D.btnCarte), btnApp: b(w.btnApp, D.btnApp), btnMode: b(w.btnMode, D.btnMode), logo: b(w.logo, D.logo), gap: num(w.gap, 0, 80, D.gap),
+    base: /^https?:\/\/[^\s<>"']{1,190}$/i.test(String(w.base || '').trim()) ? String(w.base).trim().replace(/\/+$/, '') : '', boxW: num(w.boxW, 100, 2000, D.boxW), boxH: num(w.boxH, 60, 2000, D.boxH) };   // base/boxW/boxH : adresse du serveur et taille du cadre saisies dans Configuration > Widget
 };
 const SHOP_DEF = { level: 1, minStock: 1, low: 1, off: [], skip: [], custom: [], pin: [], fr: false };
 const cleanShop = w => {   // réglages de la liste de course (Configuration > Liste de course)
@@ -125,7 +126,7 @@ const readLogs = (n, level) => {
 
 /* ---------- Recherche d'infos sur internet ---------- */
 async function getJSON(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': 'CaveAVin/1.0 (usage local)' }, signal: AbortSignal.timeout(8000) });
+  const r = await fetch(url, { headers: { 'User-Agent': 'DomoCave/' + APP_VERSION + ' (usage local)' }, signal: AbortSignal.timeout(8000) });
   if (r.status === 404) return r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
   return r.json();
@@ -670,6 +671,28 @@ const clamp = v => Math.max(1, Math.min(30, parseInt(v) || 1));
 
 const STARTED = Date.now();
 let APP_VERSION = '0.1.0'; try { APP_VERSION = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || APP_VERSION); } catch {}   // numéro de version : celui de package.json
+
+/* ---------- Vérification de mise à jour (dépôt GitHub) ----------
+   Uniquement à la demande (bouton Configuration > Version). Seule l'adresse IP du serveur est visible de GitHub : aucune donnée de la cave n'est envoyée. */
+const UPDATE_REPO = 'abarthau/domocave';
+const semver = v => { const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v || '')); return m ? [+m[1], +m[2], +m[3]] : null; };
+const semverGt = (a, b) => { const x = semver(a), y = semver(b); if (!x || !y) return false; for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+let UPD_CACHE = null;   // { t, data } : évite de solliciter GitHub plus d'une fois toutes les 10 minutes
+async function checkUpdate(force) {
+  if (!force && UPD_CACHE && Date.now() - UPD_CACHE.t < 6e5) return UPD_CACHE.data;
+  const page = `https://github.com/${UPDATE_REPO}/releases`;
+  const r = await fetch((process.env.UPDATE_URL || `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`), { headers: { 'User-Agent': 'DomoCave/' + APP_VERSION, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(10000) });
+  let data;
+  if (r.status === 404) data = { current: APP_VERSION, latest: null, newer: false, url: page, none: true };
+  else if (!r.ok) { const e = new Error(r.status === 403 || r.status === 429 ? 'GitHub limite les requêtes : réessayez dans quelques minutes.' : 'GitHub a répondu HTTP ' + r.status); throw e; }
+  else {
+    const j = await r.json(), tag = String(j.tag_name || ''), ok = semver(tag);
+    if (!ok) throw new Error('Réponse de GitHub inattendue.');
+    const u = String(j.html_url || ''), notes = String(j.body || '').replace(/\r/g, '').slice(0, 1500);
+    data = { current: APP_VERSION, latest: ok.join('.'), newer: semverGt(tag, APP_VERSION), url: u.startsWith(`https://github.com/${UPDATE_REPO}/`) ? u : page, name: String(j.name || tag).slice(0, 120), published: String(j.published_at || '').slice(0, 10), notes };
+  }
+  data.checkedAt = Date.now(); UPD_CACHE = { t: Date.now(), data }; return data;
+}
 // fichiers surveillés pour le bandeau « mise à jour disponible » : server.js + tout le dossier public (détecté à chaque appel, donc les nouveaux fichiers sont inclus sans rien lister)
 const watchedFiles = () => { const out = ['server.js']; try { for (const f of fs.readdirSync(path.join(__dirname, 'public'))) if (/\.(js|css|html|svg)$/i.test(f)) out.push('public/' + f); } catch {} return out; };
 const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
@@ -1366,6 +1389,10 @@ http.createServer(async (req, res) => {
       if (p === '/api/label/vision' && req.method === 'POST') {
         try { return send(200, await visionLabel(body.image)); } catch (e) { log('warn', 'Vision étiquette échouée : ' + e.message); return send(502, { error: e.message }); }
       }
+      if (p === '/api/update-check' && req.method === 'GET') {
+        try { return send(200, await checkUpdate(new URL(req.url, 'http://x').searchParams.get('force') === '1')); }
+        catch (e) { log('warn', 'Vérification de mise à jour échouée : ' + e.message); return send(502, { error: /fetch failed|timeout|abort/i.test(e.message) ? 'GitHub est injoignable depuis le serveur (pas d\'accès Internet ?).' : e.message }); }
+      }
       if (p === '/api/version') {
         const files = {};
         for (const f of watchedFiles()) { try { files[f] = fs.statSync(path.join(__dirname, f)).mtimeMs; } catch {} }
@@ -1460,7 +1487,7 @@ http.createServer(async (req, res) => {
         const soon = inn.filter(b => { const w = win(b); return w && w.to <= yr + 1; }).sort((a, b) => win(a).to - win(b).to).slice(0, 12).map(b => ({ n: b.name || '', v: b.vintage || '', k: b.color || '', to: win(b).to }));
         const peak = inn.filter(b => { const w = win(b); return w && w.from <= yr && yr <= w.to; }).length;
         res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store');
-        return send(200, { config: SET.widget, updated: new Date().toISOString(), total: inn.length, nonAffectees: inn.filter(b => b.rack == null).length, rouge: colors.rouge, blanc: colors.blanc, rose: colors['rosé'], effervescent: colors.effervescent, autre: colors.autre, aboire: peak, maturite: matCount, urgent: soon.length, soon, racks });
+        return send(200, { config: { ...SET.widget, base: undefined }, updated: new Date().toISOString(), total: inn.length, nonAffectees: inn.filter(b => b.rack == null).length, rouge: colors.rouge, blanc: colors.blanc, rose: colors['rosé'], effervescent: colors.effervescent, autre: colors.autre, aboire: peak, maturite: matCount, urgent: soon.length, soon, racks });
       }
       if (p === '/api/menu-config' && req.method === 'GET') return send(200, menuCfg());
       if (p === '/api/menu' && req.method === 'GET') {   // carte pour les invités (QR code) : sans prix, sans code-barres

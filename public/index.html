@@ -378,13 +378,15 @@
 </section>
 <section data-panel="wid" hidden>
   <p class="muted">Widget à intégrer dans un design Jeedom ou une carte Home Assistant (casiers et contenu, sans prix). Les réglages sont enregistrés sur le serveur : le widget Jeedom se met à jour tout seul après « Enregistrer ».</p>
+  <div id="wTok" class="tokline" role="status"></div>
   <fieldset class="aibox"><legend>Contenu</legend>
     <p><label>Affichage<br><select id="wView"><option value="both">Chiffres et casiers</option><option value="racks">Casiers seuls</option><option value="stats">Chiffres seuls</option></select></label></p>
     <p><label>Couleur des bouteilles dans les casiers<br><select id="wMode"><option value="color">Couleur du vin</option><option value="mature">Maturité (à boire, apogée, dépassée…)</option></select></label></p>
     <p><label>Titre (facultatif)<br><input type="text" id="wTitle" maxlength="80" placeholder="DomoCave"></label></p>
+    <p class="wchk"><label><input type="checkbox" id="wLogo"> Petit logo DomoCave (à gauche du titre)</label></p>
     <p class="wchk"><label><input type="checkbox" id="wTotal"> Nombre total de bouteilles</label><label><input type="checkbox" id="wColors"> Détail par couleur</label><label><input type="checkbox" id="wDrink"> Nombre « à boire »</label></p>
     <p class="wchk"><label><input type="checkbox" id="wSoon"> Liste « À boire en priorité »</label><label>jusqu'à <input type="number" id="wSoonMax" min="1" max="12" class="w45"> vins</label></p>
-    <p class="wchk"><label><input type="checkbox" id="wBtnCarte"> Bouton « Carte des vins »</label><label><input type="checkbox" id="wBtnApp"> Bouton « Ouvrir l'appli »</label><label><input type="checkbox" id="wBtnMode"> Bouton « Couleur / Maturité » (change la vue depuis Jeedom)</label></p>
+    <p class="wchk"><label><input type="checkbox" id="wBtnCarte"> Bouton « Carte des vins »</label><label><input type="checkbox" id="wBtnApp"> Bouton « Ouvrir DomoCave »</label><label><input type="checkbox" id="wBtnMode"> Bouton « Couleur / Maturité » (change la vue depuis Jeedom)</label></p>
     <p class="wchk"><label><input type="checkbox" id="wDetail"> Afficher le détail du vin au toucher d'une bouteille</label></p>
     <div><b>Casiers affichés</b> <small class="muted">(aucun coché = tous)</small><div id="wRacks" class="wchk"></div></div><p></p>
   </fieldset>
