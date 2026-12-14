@@ -36,6 +36,16 @@ Born from a passion for wine, home automation and good meals with family and fri
 
 *The screenshots use fictional demo data.*
 
+## More screenshots
+
+![Statistics](docs/screenshots/statistiques.png)
+![Home automation](docs/screenshots/domotique.png)
+![Food and wine pairing](docs/screenshots/accord-mets-vins.png)
+![Table view](docs/screenshots/tableau.png)
+![Widget](docs/screenshots/widget.png)
+
+<p><img src="docs/screenshots/invites-accord.png" alt="Guest pairing" width="240">  <img src="docs/screenshots/invites-carte-france.png" alt="France map" width="240"></p>
+
 ## Install in minutes
 
 | You have… | Do… |

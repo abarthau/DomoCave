@@ -173,7 +173,7 @@
       <label>Copies à conserver sur le partage<input type="number" id="smbKeep" min="0" max="365" value="30"></label>
     </div>
     <p><label>Phrase de chiffrement des copies (facultatif)<br><input type="password" id="smbEnc" autocomplete="new-password" placeholder="8 caractères minimum"></label> <button type="button" id="smbEncClear" hidden>Ne plus chiffrer</button><br><small class="muted">Les copies envoyées sur le serveur de fichiers sont alors chiffrées (AES-256). <b>Sans cette phrase, elles sont irrécupérables</b> : notez-la ailleurs. Elle sert à la restauration (Configuration &gt; Données &gt; Restaurer).</small></p>
-    <p class="muted"><small>Utilisateur vide = accès invité. « 0 » copie conservée = ne jamais supprimer. Seules les copies « domocave-….json » (ou « cavino-….json » / « ma-cave-….json » pour les anciennes) les plus anciennes sont supprimées.</small></p>
+    <p class="muted"><small>Utilisateur vide = accès invité. « 0 » copie conservée = ne jamais supprimer. Seules les copies « domocave-….json » les plus anciennes sont supprimées.</small></p>
     <p><label><input type="checkbox" id="smbAuto"> Envoyer automatiquement une copie chaque jour</label></p>
     <p><button type="button" class="primary" id="smbSave">Enregistrer</button> <button type="button" id="smbTest">Tester la connexion</button> <button type="button" id="smbNow">Envoyer une sauvegarde maintenant</button> <button type="button" id="smbInstall" hidden>Installer le client Samba</button></p>
     <p id="smbMsg" class="muted" role="status"></p>

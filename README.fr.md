@@ -36,6 +36,18 @@ Né du mélange de mes passions, le vin, la domotique et les bons repas en famil
 
 *Les captures utilisent des données de démonstration fictives.*
 
+## Plus de captures
+
+![Statistiques](docs/screenshots/statistiques.png)
+![Domotique](docs/screenshots/domotique.png)
+![Accord mets-vins](docs/screenshots/accord-mets-vins.png)
+![Vue tableau](docs/screenshots/tableau.png)
+![Widget](docs/screenshots/widget.png)
+
+<p><img src="docs/screenshots/invites-accord.png" alt="Accord invités" width="240">  <img src="docs/screenshots/invites-carte-france.png" alt="Carte de France" width="240"></p>
+
+*Données de démonstration, cave fictive.*
+
 ## Installation en quelques minutes
 
 | Vous avez… | Faites… |

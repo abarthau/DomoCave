@@ -29,9 +29,22 @@ Image multi-architecture (amd64, arm64 : PC, serveur, Raspberry Pi) : `ghcr.io/a
 
 ## 3. Portainer
 
-Stacks > Add stack > Web editor : collez `docker/portainer-stack.yml`, puis Deploy the stack. Variables facultatives : `CAVE_PASSWORD`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`.
+Aucun dossier à créer ni fichier à copier : Portainer télécharge l'image tout seul et crée le stockage des données.
 
-Sur Synology, pour garder les données dans un dossier visible : `/volume1/docker/domocave/data:/data`, avec des droits d'écriture pour l'utilisateur 1000 (l'image n'est pas exécutée en root).
+1. Dans Portainer : **Stacks > Add stack**. Donnez un nom, par exemple `domocave`.
+2. Choisissez **Web editor** et collez le contenu de [`docker/portainer-stack.yml`](../docker/portainer-stack.yml).
+3. Facultatif : dans **Environment variables**, ajoutez `CAVE_PASSWORD` (mot de passe initial), `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`. Vous pouvez aussi définir le mot de passe plus tard dans l'appli.
+4. Cliquez sur **Deploy the stack**, puis ouvrez `http://adresse-du-serveur:3000`.
+
+**Le dossier `data` n'est pas obligatoire.** Par défaut, vos données sont dans un *volume Docker* nommé `domocave-data` (visible dans Portainer, menu **Volumes**). Elles survivent aux mises à jour et aux redémarrages. Pensez à les sauvegarder (Configuration > Données, ou sauvegarde du volume).
+
+**Si vous préférez un dossier visible** (Synology, Unraid...) : remplacez la ligne `domocave-data:/data` par `/volume1/docker/domocave/data:/data`, créez ce dossier et donnez-lui les droits d'écriture à l'utilisateur 1000 (l'image n'est pas exécutée en root). Pour reprendre une cave existante, copiez-y `data.json` et les autres fichiers de données avant de démarrer.
+
+**Port déjà pris ?** Changez le nombre de gauche : `"3010:3000"`.
+
+**Mettre à jour** : ouvrez la pile, cliquez sur **Update the stack** avec l'option **Re-pull image** activée.
+
+**Erreur « unauthorized » au téléchargement** : l'image n'est pas encore publique. Elle doit l'être sur GitHub (profil > Packages > `domocave` > Package settings > Public).
 
 ## 4. Variante « dossier monté »
 
