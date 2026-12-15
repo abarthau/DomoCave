@@ -4,7 +4,7 @@ All notable changes to DomoCave are listed here. The format follows [Keep a Chan
 
 ## [0.2.0] - 🍷 DomoCave v0.2.0
 
-I am happy to announce DomoCave version 0.2.0, the first release published on GitHub with a Windows installer, a Docker image and the documentation. Please make sure you take a full backup before upgrading!
+I am happy to announce DomoCave version 0.2.0. Please make sure you take a full backup before upgrading!
 
 Questions, ideas or feedback? Join the discussion [on GitHub](https://github.com/abarthau/domocave/discussions), or open an [issue](https://github.com/abarthau/domocave/issues) if you found a bug.
 
@@ -31,7 +31,7 @@ Questions, ideas or feedback? Join the discussion [on GitHub](https://github.com
 
 ## [0.1.0] - Initial version
 
-First tagged version of DomoCave. It was built for one private cellar, then shared for free.
+First published/tagged version of DomoCave on GitHu,b with a Docker image, aWindows installer and the documentation.
 
 ### 🍾 Cellar
 - Racks drawn on screen (stackable), bottles placed in slots, fill level, value, colours, vintages, grapes, maturity.
