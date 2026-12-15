@@ -1,0 +1,20 @@
+# Classement automatique des notes de version GitHub (« What's Changed ») d'après les étiquettes des pull requests.
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+    authors:
+      - dependabot
+  categories:
+    - title: "✨ New features"
+      labels: [enhancement, feature]
+    - title: "🐛 Bug fixes"
+      labels: [bug]
+    - title: "🔒 Security"
+      labels: [security]
+    - title: "📚 Documentation"
+      labels: [documentation]
+    - title: "🌍 Translations"
+      labels: [translation]
+    - title: "🧰 Other changes"
+      labels: ["*"]

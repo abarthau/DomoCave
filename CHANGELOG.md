@@ -2,18 +2,15 @@
 
 All notable changes to DomoCave are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - first public release
+## [0.2.0] - 🍷 DomoCave v0.2.0, first public release
 
-# 🍷 DomoCave v0.1.0
-
-I am happy to announce the first release of DomoCave, version 0.1.0! DomoCave was built for one private cellar, then shared for free, and this is the first version I share with you.
+I am happy to announce the first release of DomoCave, version 0.2.0! DomoCave was built for one private cellar, then shared for free, and this is the first version I share with you.
 
 I hope you will enjoy your DomoCave experience. As always, please make sure you take a full backup before upgrading!
 
 Questions, ideas or feedback? Join the discussion [on GitHub](https://github.com/abarthau/domocave/discussions), or open an [issue](https://github.com/abarthau/domocave/issues) if you found a bug.
 
-## Changelog (1)
-
+**Changelog (1)**
 
 ### 🍾 Cellar
 - Racks drawn on screen (stackable), bottles placed in slots, fill level, value, colours, vintages, grapes, maturity.
@@ -27,7 +24,7 @@ Questions, ideas or feedback? Join the discussion [on GitHub](https://github.com
 
 ### 🍽️ Pairings and guests
 - Food and wine pairing from your own cellar, offline; shopping list with missing appellations and deals search.
-- Guest wine list reached by QR code: read-only, no prices by default, filters, "which wine for this dish?", comparison of two wines, "help me choose", wine selection, guest preferences, skins.
+- Guest wine list reached by QR code: read-only, no prices by default, filters, "which wine for this dish?", comparison of two wines, "help me choose", "surprise me", wine selection, guest preferences, skins.
 - Printable A4 wine list.
 
 ### 🏠 Home automation
@@ -45,4 +42,12 @@ Questions, ideas or feedback? Join the discussion [on GitHub](https://github.com
 
 ### 📦 Install
 - Windows installer and portable ZIP (Node.js bundled), multi-architecture Docker image (amd64, arm64), Portainer stack, plain `node server.js`.
+- Docker and Portainer: no data folder to prepare, a named volume (`domocave-data`) is created automatically; a bind-mounted folder remains possible (optional settings are marked *Facultatif* in the compose files).
 - French and English interface; AGPL-3.0 license; zero npm dependencies; automated tests.
+
+### 📚 Documentation and project
+- Step-by-step install guide (Windows, Docker, Portainer), French and English READMEs with screenshots and animated demos (pairing, guest list, widget, cellar climate).
+- GitHub wiki: first steps, guest list, home automation and widget, HTTPS and camera, Portainer, FAQ.
+- Help built into the application, in French and English.
+- Security policy, code of conduct and contribution guide; weekly dependency updates (Dependabot) and code scanning (CodeQL); release notes generated from this file.
+- The name "DomoCave" and its logo are not covered by the AGPL-3.0 license.

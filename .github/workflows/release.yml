@@ -1,4 +1,4 @@
-# Publication d'une version : poussez un tag (git tag v0.1.0 && git push origin v0.1.0).
+# Publication d'une version : poussez un tag (git tag v0.2.0 && git push origin v0.2.0).
 # Produit : image Docker (GHCR, amd64 + arm64), installateur Windows, version portable (ZIP), et une « release » GitHub.
 name: Release
 on:
@@ -72,11 +72,18 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: windows
           path: dist
+      - name: Notes de version (section de CHANGELOG.md correspondant au tag)
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          awk -v v="$v" '/^## \[/ { if (f) exit; if (index($0, "[" v "]")) { f=1; next } } f' CHANGELOG.md > notes.md
+          [ -s notes.md ] || echo "See CHANGELOG.md." > notes.md
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
-          generate_release_notes: true
+          body_path: notes.md
+          generate_release_notes: true   # ajoute « What's Changed », classé par .github/release.yml

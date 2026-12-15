@@ -2,7 +2,7 @@
 ; Installateur Windows de DomoCave (Inno Setup 6). Construction : voir installer\build.ps1
 ; Prérequis de compilation : installer\build\node.exe (téléchargé par build.ps1), Inno Setup 6.
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.2.0"
 #endif
 #define AppName "DomoCave"
 

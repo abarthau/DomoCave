@@ -13,11 +13,13 @@
   <img alt="Languages" src="https://img.shields.io/badge/UI-fr%20%7C%20en-555">
 </p>
 
-**DomoCave** keeps track of every bottle in your cellar: where it is, what it is, when to drink it, and what to open tonight. It runs on your own computer, NAS or home server. **Nothing leaves your home**: no account, no subscription, no tracking.
+**DomoCave** keeps track of every bottle in your cellar: where it is, what it is, when to drink it, and what to open tonight. It runs on your own computer or home server (Docker, Synology…). **Nothing leaves your home**: no account, no subscription, no tracking.
 
 Born from a passion for wine, home automation and good meals with family and friends, it was first built for one private cellar, then shared for free.
 
 ![Dashboard](docs/screenshots/dashboard.png)
+
+<p align="center"><img src="docs/screenshots/accord-mets-vins.gif" alt="Wine pairing demo" width="640"></p>
 
 ## What it does
 
@@ -36,6 +38,9 @@ Born from a passion for wine, home automation and good meals with family and fri
 
 *The screenshots use fictional demo data.*
 
+
+<p align="center"><img src="docs/screenshots/widget-jeedom.gif" alt="DomoCave widget for Jeedom / Home Assistant dashboards" width="520"></p>
+<p align="center"><img src="docs/screenshots/domotique-climat.gif" alt="Cellar climate: temperature, humidity, light and HVAC" width="640"></p>
 ## More screenshots
 
 ![Statistics](docs/screenshots/statistiques.png)
@@ -51,7 +56,7 @@ Born from a passion for wine, home automation and good meals with family and fri
 | You have… | Do… |
 |---|---|
 | A Windows PC | Download `DomoCave-Setup-x.y.z.exe` (or the portable ZIP) from the [Releases](https://github.com/abarthau/domocave/releases). |
-| Docker, Portainer, a Synology or other NAS | `docker compose up -d`, or paste [`docker/portainer-stack.yml`](docker/portainer-stack.yml) in Portainer. Image: `ghcr.io/abarthau/domocave` (amd64, arm64). |
+| Docker, Portainer, Synology or any home server | `docker compose up -d`, or paste [`docker/portainer-stack.yml`](docker/portainer-stack.yml) in Portainer. Image: `ghcr.io/abarthau/domocave` (amd64, arm64). |
 | Node.js 18+ | `node server.js`, then open http://localhost:3000 |
 
 Step by step: **[docs/INSTALL.md](docs/INSTALL.md)**. Then open **Configuration > Profile and security** and set a password if the app is reachable from your network.
@@ -79,3 +84,5 @@ DomoCave is free and developed in my spare time. If it is useful to you, a donat
 ## License
 
 [GNU AGPL-3.0](LICENSE) · © 2026 Aymeric Barthaux-Pavlin. Personal and family use: no obligation. If you modify the code and offer it to other users, you must provide them the source under the same license. See also [NOTICE.txt](NOTICE.txt).
+
+The name “DomoCave” and its logo are not covered by this license: a modified version offered to others must use another name and logo.

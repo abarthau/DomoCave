@@ -670,7 +670,7 @@ function checkSlot(rackId, row, col, exceptId) {
 const clamp = v => Math.max(1, Math.min(30, parseInt(v) || 1));
 
 const STARTED = Date.now();
-let APP_VERSION = '0.1.0'; try { APP_VERSION = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || APP_VERSION); } catch {}   // numéro de version : celui de package.json
+let APP_VERSION = '0.2.0'; try { APP_VERSION = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || APP_VERSION); } catch {}   // numéro de version : celui de package.json
 
 /* ---------- Vérification de mise à jour (dépôt GitHub) ----------
    Uniquement à la demande (bouton Configuration > Version). Seule l'adresse IP du serveur est visible de GitHub : aucune donnée de la cave n'est envoyée. */

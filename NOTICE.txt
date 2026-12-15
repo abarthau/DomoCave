@@ -9,3 +9,6 @@ Si vous proposez une version modifiée à d'autres utilisateurs, y compris comme
 accès au code source de cette version, sous la même licence.
 
 This software is licensed under the GNU Affero General Public License v3.0 only. See the LICENSE file or the URL above.
+
+Le nom « DomoCave » et son logo ne sont pas couverts par la licence : une version modifiée proposée à d'autres doit porter un autre nom et un autre logo.
+The name "DomoCave" and its logo are not covered by the license: a modified version offered to others must use another name and logo.

@@ -1,6 +1,6 @@
 {
   "name": "domocave",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Gestionnaire de cave à vin local : casiers, scan de code-barres, carte des vins pour les invités, accords mets-vins, widget Jeedom / Home Assistant. Local wine-cellar manager.",
   "keywords": ["wine", "wine-cellar", "cellar", "home-automation", "jeedom", "home-assistant", "nodejs", "self-hosted"],
   "main": "server.js",

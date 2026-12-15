@@ -1,0 +1,15 @@
+# Mises à jour automatiques proposées sous forme de « pull requests » (rien n'est fusionné sans vous).
+# DomoCave n'a aucune dépendance npm : seuls les workflows GitHub et l'image Docker de base sont surveillés.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
