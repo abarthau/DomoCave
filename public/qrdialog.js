@@ -11,10 +11,18 @@
     <form method="dialog"><button>Fermer</button></form>`;
   document.body.appendChild(d);
   const isLocal = h => /^(localhost|127\.|\[::1\])/.test(h);
+  /* Le QR code est construit nœud par nœud à partir de la matrice de modules (des 0 et des 1) : aucun texte saisi n'est jamais interprété comme du HTML */
+  const qrNode = (text, px) => {
+    const m = QR.make(text), n = m.length, q = 4, NS = 'http://www.w3.org/2000/svg', el = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, String(at[k])); return e; };
+    let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (m[y][x]) d += 'M' + (x + q) + ' ' + (y + q) + 'h1v1h-1z';
+    const svg = el('svg', { viewBox: '0 0 ' + (n + 2 * q) + ' ' + (n + 2 * q), width: px, height: px, 'shape-rendering': 'crispEdges', role: 'img', 'aria-label': 'QR code' });
+    svg.append(el('rect', { width: '100%', height: '100%', fill: '#fff' }), el('path', { d, fill: '#000' }));
+    return svg;
+  };
   const draw = () => {
     const v = d.querySelector('#qrUrl').value.trim(), box = d.querySelector('#qrBox');
     const a = d.querySelector('#qrLink'); a.hidden = !/^https?:\/\//i.test(v); if (!a.hidden) a.href = v;
-    try { const doc = new DOMParser().parseFromString(QR.svg(v, 240), 'image/svg+xml'); box.replaceChildren(document.importNode(doc.documentElement, true)); } catch (e) { box.textContent = e.message; }
+    try { box.replaceChildren(qrNode(v, 240)); } catch (e) { box.textContent = e.message; }
     try { localStorage.setItem('qrBase', v.replace(/\/(carte|carte_des_vins)\.html.*$/, '')); } catch {}
   };
   async function open(path) {

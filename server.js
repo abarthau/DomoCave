@@ -116,8 +116,8 @@ function log(level, msg, extra) {
   } catch {}
   sysForward(level, line.slice(line.indexOf(' ') + 1).replace(/^\w+\s+/, ''));
 }
-process.on('uncaughtException', e => { log('error', 'uncaughtException ' + (e && e.stack || e)); });
-process.on('unhandledRejection', e => { log('error', 'unhandledRejection ' + (e && e.stack || e)); });
+process.on('uncaughtException', e => { log('error', 'uncaughtException ' + (e && e.message || e)); if (e && e.stack) console.error(e.stack); });   // la pile d'appels va dans la console, jamais dans le journal consultable par l'appli
+process.on('unhandledRejection', e => { log('error', 'unhandledRejection ' + (e && e.message || e)); if (e && e.stack) console.error(e.stack); });
 const readLogs = (n, level) => {
   let txt = ''; try { txt = fs.readFileSync(LOG_FILE, 'utf8'); } catch {}
   let lines = txt.split('\n').filter(Boolean);
