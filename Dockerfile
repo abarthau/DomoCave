@@ -2,7 +2,7 @@
 # Image DomoCave : sans dépendance, tourne sous l'utilisateur « node » (non root). Données dans le volume /data.
 #   docker build -t domocave .
 #   docker run -d -p 3000:3000 -v domocave-data:/data domocave
-FROM node:22-alpine
+FROM node:26-alpine
 
 LABEL org.opencontainers.image.title="DomoCave" \
       org.opencontainers.image.description="Gestionnaire de cave à vin local (Node.js, sans dépendance)" \
