@@ -14,7 +14,7 @@
   const draw = () => {
     const v = d.querySelector('#qrUrl').value.trim(), box = d.querySelector('#qrBox');
     const a = d.querySelector('#qrLink'); a.hidden = !/^https?:\/\//i.test(v); if (!a.hidden) a.href = v;
-    try { box.innerHTML = QR.svg(v, 240); } catch (e) { box.textContent = e.message; }
+    try { const doc = new DOMParser().parseFromString(QR.svg(v, 240), 'image/svg+xml'); box.replaceChildren(document.importNode(doc.documentElement, true)); } catch (e) { box.textContent = e.message; }
     try { localStorage.setItem('qrBase', v.replace(/\/(carte|carte_des_vins)\.html.*$/, '')); } catch {}
   };
   async function open(path) {

@@ -6,6 +6,11 @@ Les changements notables de DomoCave sont listés ici (traduction française de 
 
 ## [Unreleased]
 
+## [0.3.0] - 🍷 DomoCave v0.3.0
+
+Cette version ajoute la suggestion d'emplacement au rangement, une benne à verre plus claire, une sécurité renforcée (blocage progressif des connexions, politique de sécurité stricte, fichiers embarqués au lieu d'être chargés depuis internet) et les corrections des alertes CodeQL. Pensez à faire une sauvegarde complète avant de mettre à jour.
+
+
 ### 📍 Rangement
 - **Proposer un emplacement** : à l'ajout d'une bouteille (bouton dans le formulaire, affiché aussi si vous enregistrez sans avoir choisi) et sur la fiche (bouteille rangée ou non), DomoCave propose jusqu'à trois emplacements libres à côté des bouteilles les plus proches (même vin, appellation, région, couleur). Pour plusieurs bouteilles identiques, il propose des emplacements voisins. « Voir » met l'emplacement en évidence dans la cave.
 
@@ -16,7 +21,12 @@ Les changements notables de DomoCave sont listés ici (traduction française de 
 - Base de vins **Grapeminds** facultative (clé gratuite sur grapeminds.eu, 250 requêtes par mois avec l'offre gratuite) : un bouton « Grapeminds » dans « Informations en ligne » de la fiche d'un vin cherche le nom saisi et complète les champs vides (domaine, région, pays, cépages, accords, dégustation, période de garde). Les champs déjà remplis sont conservés, sauf si vous choisissez de les remplacer, champ par champ.
 - Clé conservée uniquement sur le serveur (`grapeminds.json`, jamais dans les sauvegardes, le journal ni les réponses de l'API), compteur mensuel de requêtes et limite réglable ; rien n'est envoyé sans clic, et seul le nom du vin est transmis. La période de garde est signalée « à vérifier ».
 
+### 💾 Sauvegarde
+- La restauration d'une sauvegarde faite avant l'existence de la benne à verre ne casse plus la suppression d'une fiche ensuite (trouvé par les nouveaux tests de restauration).
+- De nouveaux tests automatiques exportent une cave complète, la restaurent dans une autre et vérifient que les bouteilles rangées, non affectées, bues et supprimées reviennent, y compris avec un fichier d'ancien format, en mode fusion et avec des fichiers invalides.
+
 ### 🔒 Sécurité
+- Corrections des 10 alertes CodeQL : les recherches sortantes n'atteignent que les trois services connus (Open Food Facts, UPCitemdb) en HTTPS, le mot de passe de `CAVE_PASSWORD` est gardé en mémoire sous forme de hash scrypt salé, les erreurs internes ne renvoient plus leur texte ni leur pile d'appels au navigateur (la pile va seulement dans la console du serveur), la page de connexion reconstruit son adresse de retour à partir de sa propre origine, le QR code est inséré comme SVG analysé, et le retrait des balises du contrôle d'anomalies se répète jusqu'à épuisement.
 - Tentatives de connexion : dès le 5e mot de passe erroné, l'adresse est bloquée 30 secondes, et le délai double à chaque nouvel échec (15 minutes au plus). Une attaque répartie ralentit toutes les tentatives sans enfermer dehors le propriétaire.
 - Content-Security-Policy plus stricte : les scripts n'autorisent plus `'unsafe-inline'` ni `'unsafe-eval'` ; les scripts intégrés aux pages sont autorisés par leur empreinte SHA-256, et les gestionnaires d'événements en ligne ont été supprimés.
 - Les polices (Manrope, Fraunces) et le moteur de lecture d'étiquette (Tesseract.js 5.1.1 avec les données françaises et anglaises) sont maintenant embarqués dans `public/vendor/` au lieu d'être chargés depuis Google Fonts et jsDelivr : plus aucune requête externe pour afficher les pages ou lire une étiquette, et la politique n'autorise plus aucun hôte externe. Les licences sont dans `public/vendor/LICENSES.txt`. Cela ajoute environ 25 Mo au paquet.

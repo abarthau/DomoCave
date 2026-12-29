@@ -126,8 +126,11 @@ const readLogs = (n, level) => {
 };
 
 /* ---------- Recherche d'infos sur internet ---------- */
+const HTTP_OK_HOSTS = new Set(['world.openfoodfacts.org', 'search.openfoodfacts.org', 'api.upcitemdb.com']);   // seuls services interrogés par getJSON
 async function getJSON(url) {
-  const r = await fetch(url, { headers: { 'User-Agent': 'DomoCave/' + APP_VERSION + ' (usage local)' }, signal: AbortSignal.timeout(8000) });
+  const u = new URL(url);   // garde-fou : jamais d'adresse issue d'une saisie, seulement ces hôtes en HTTPS
+  if (u.protocol !== 'https:' || !HTTP_OK_HOSTS.has(u.hostname)) throw new Error('Adresse non autorisée');
+  const r = await fetch(u.href, { headers: { 'User-Agent': 'DomoCave/' + APP_VERSION + ' (usage local)' }, signal: AbortSignal.timeout(8000) });
   if (r.status === 404) return r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
   return r.json();
@@ -160,7 +163,7 @@ async function lookup(code) {
   if (loc) return { ...loc, barcode: code, found: true, local: true, sources: ['Base locale'], diag: [] };
   const out = { barcode: code, sources: [], diag: [] };
   try { // Open Food Facts (base collaborative, contient beaucoup de vins)
-    const j = await getRetry(`https://world.openfoodfacts.org/api/v2/product/${code}.json`);
+    const j = await getRetry(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json`);
     if (j.status === 1 && j.product) {
       const p = j.product;
       const name = p.product_name || p.generic_name || '';
@@ -188,7 +191,7 @@ async function lookup(code) {
     } else out.diag.push('Open Food Facts : code absent de la base');
   } catch (e) { out.diag.push(offMsg(e)); }
   if (!out.name) try { // UPCitemdb (secours, ~100 requêtes/jour gratuites)
-    const j = await getJSON(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`);
+    const j = await getJSON(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`);
     const it = j.items && j.items[0];
     if (it) {
       Object.assign(out, {
@@ -724,7 +727,7 @@ function checkSlot(rackId, row, col, exceptId) {
 const clamp = v => Math.max(1, Math.min(30, parseInt(v) || 1));
 
 const STARTED = Date.now();
-let APP_VERSION = '0.2.0'; try { APP_VERSION = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || APP_VERSION); } catch {}   // numéro de version : celui de package.json
+let APP_VERSION = '0.3.0'; try { APP_VERSION = String(JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version || APP_VERSION); } catch {}   // numéro de version : celui de package.json
 
 /* ---------- Vérification de mise à jour (dépôt GitHub) ----------
    Uniquement à la demande (bouton Configuration > Version). Seule l'adresse IP du serveur est visible de GitHub : aucune donnée de la cave n'est envoyée. */
@@ -890,12 +893,13 @@ const sha = x => crypto.createHash('sha256').update(String(x)).digest();
    S'il existe, auth.json prime sur la variable CAVE_PASSWORD. */
 const AUTH_FILE = path.join(DATA_DIR, 'auth.json');
 let AUTH = null; try { AUTH = JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8')); } catch {}
-const ENV_HASH = PASSWORD ? sha(PASSWORD) : null;
 const scrypt = (pw, salt) => crypto.scryptSync(String(pw), salt, 32);
+const ENV_SALT = crypto.randomBytes(16);   // le mot de passe de l'environnement n'est gardé qu'en mémoire, haché par scrypt avec un sel propre au processus
+const ENV_HASH = PASSWORD ? scrypt(PASSWORD, ENV_SALT) : null;
 const hasPassword = () => AUTH ? !AUTH.disabled : !!ENV_HASH;
 const verify = pw => {
   if (AUTH) return AUTH.disabled ? true : crypto.timingSafeEqual(scrypt(pw, Buffer.from(AUTH.salt, 'hex')), Buffer.from(AUTH.hash, 'hex'));
-  return ENV_HASH ? crypto.timingSafeEqual(sha(pw), ENV_HASH) : true;
+  return ENV_HASH ? crypto.timingSafeEqual(scrypt(pw, ENV_SALT), ENV_HASH) : true;
 };
 const writeAuth = a => { const tmp = AUTH_FILE + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(a), { mode: 0o600 }); fs.renameSync(tmp, AUTH_FILE); AUTH = a; };
 { const n = repairDb(); if (n) { log('warn', `Contrôle d'intégrité : ${n} bouteille(s) à l'emplacement invalide sont devenues « non affectées »`); save(); } }
@@ -1406,6 +1410,7 @@ http.createServer(async (req, res) => {
           r = { mode: 'merge', racks: ar, bottles: ab, catalog: ac, skipped };
         } else {
           db = { ...src, racks: inc.racks, bottles: inc.bottles, catalog: inc.catalog };
+          if (!Array.isArray(db.trash)) db.trash = [];   // sauvegarde ancienne ou sans benne à verre : sans cela, la suppression d'une fiche planterait ensuite
           if (!inc.menu) delete db.menu;
           r = { mode: 'replace', racks: inc.racks.length, bottles: inc.bottles.length, catalog: Object.keys(inc.catalog).length };
         }
@@ -1696,7 +1701,7 @@ http.createServer(async (req, res) => {
     if (!(file === PUB || file.startsWith(PUB + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': p.startsWith('/vendor/') ? 'public, max-age=2592000' : 'no-cache' });   // composants embarqués (polices, lecteur d'étiquette) : mis en cache un mois
     fs.createReadStream(file).pipe(res);
-  } catch (e) { log('error', `${req.method} ${p} : ${e && e.stack || e}`); send(500, { error: e.message }); }
+  } catch (e) { log('error', `${req.method} ${p} : ${e && e.message || e}`); if (e && e.stack) console.error(e.stack); send(500, { error: 'Erreur interne du serveur' }); }
 }).listen(PORT, HOST, () => {
   const lan = [];
   for (const list of Object.values(require('os').networkInterfaces())) for (const n of list || []) if (n.family === 'IPv4' && !n.internal) lan.push(n.address);

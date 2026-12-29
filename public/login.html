@@ -43,7 +43,7 @@ button:hover{background:var(--wine-hi)}button:disabled{opacity:.6;cursor:wait}
 </main>
 <script>
 (function(){
-  var next='/'; try{var n=new URLSearchParams(location.search).get('next'); if(n&&n.charAt(0)==='/'&&n.charAt(1)!=='/'&&n.indexOf('\\')<0&&!/^\/login\.html/.test(n)) next=n;}catch(e){}
+  var next='/'; try{var n=new URLSearchParams(location.search).get('next'); if(n&&n.charAt(0)==='/'&&n.charAt(1)!=='/'&&n.indexOf('\\')<0&&!/^\/login\.html/.test(n)){var u=new URL(n,location.origin); if(u.origin===location.origin) next=u.pathname+u.search+u.hash;}}catch(e){}
   var f=document.getElementById('f'),err=document.getElementById('err'),go=document.getElementById('go');
   fetch('/api/login/info').then(function(r){return r.json()}).then(function(j){
     if(!j.protected){location.replace(next);return;}

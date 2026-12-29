@@ -27,7 +27,7 @@ test('index.html : pas d\'identifiant en double', () => {
 
 test('index.html : boutons et champs ont un nom accessible', () => {
   const h = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'), bad = [];
-  for (const m of h.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) { const txt = m[2].replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '').trim(); if (!txt && !/aria-label=|title=/.test(m[1])) bad.push(m[1].slice(0, 60)); }
+  for (const m of h.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)) { let txt = m[2].replace(/<svg[\s\S]*?<\/svg>/g, ''); let q; do { q = txt; txt = txt.replace(/<[^<>]+>/g, ''); } while (txt !== q); txt = txt.trim(); if (!txt && !/aria-label=|title=/.test(m[1])) bad.push(m[1].slice(0, 60)); }
   for (const m of h.matchAll(/<input\b([^>]*)>/g)) { const a = m[1]; if (/type="(hidden|checkbox|radio|file|range)"/.test(a)) continue; if (!/aria-label=|placeholder=|id="/.test(a)) bad.push(a.slice(0, 60)); }
   assert.deepEqual(bad, []);
 });

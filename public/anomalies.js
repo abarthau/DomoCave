@@ -3,6 +3,7 @@
 (function () {
   const dlg = $('#bulkDialog'), web = $('#bulkBody'); if (!dlg || !web) return;
   const YEAR = new Date().getFullYear();
+  const stripTags = t => { let p; do { p = t; t = t.replace(/<[^<>]*>/g, ''); } while (t !== p); return t; };   // répété : « <scr<b>ipt> » ne doit pas redevenir une balise
   const N = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
   const COLORS = ['rouge', 'blanc', 'rosé', 'effervescent'];
   const TXT = ['name', 'producer', 'appellation', 'region', 'country', 'grape', 'color', 'volume', 'alcohol', 'window', 'temp', 'aeration', 'pairings', 'tasting', 'rating', 'barcode', 'image', 'price', 'priceMin', 'priceMax'];
@@ -178,7 +179,7 @@
       return det.length ? [{ msg: `Espaces superflus (${det.join(' ; ')}).`, fix }] : [];
     } },
     { id: 'parasites', grp: 'texte', sev: 'warn', label: 'Valeurs parasites (undefined, null, balises…)', check: b => {
-      const fix = {}, ks = []; for (const k of TXT.concat(['notes'])) { const t = b[k]; if (typeof t !== 'string') continue; if (/^(undefined|null|nan|n\/a|none|-|\?)$/i.test(t.trim()) || /<\/?[a-z][^>]*>|&nbsp;|&amp;/i.test(t)) { ks.push(k); fix[k] = /<|&/.test(t) ? t.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim() : ''; } }
+      const fix = {}, ks = []; for (const k of TXT.concat(['notes'])) { const t = b[k]; if (typeof t !== 'string') continue; if (/^(undefined|null|nan|n\/a|none|-|\?)$/i.test(t.trim()) || /<\/?[a-z][^>]*>|&nbsp;|&amp;/i.test(t)) { ks.push(k); fix[k] = /<|&/.test(t) ? stripTags(t).replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').trim() : ''; } }
       return ks.length ? [{ msg: `Valeur parasite dans : ${ks.map(k => L[k] || k).join(', ')}.`, fix }] : [];
     } },
     { id: 'casse', grp: 'texte', sev: 'info', label: 'Texte tout en majuscules / minuscules', check: b => {

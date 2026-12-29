@@ -6,6 +6,10 @@ All notable changes to DomoCave are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+## [0.3.0] - 🍷 DomoCave v0.3.0
+
+This version adds spot suggestions when storing a bottle, a clearer glass bin, a stricter security setup (login throttling, strict Content-Security-Policy, files bundled instead of loaded from the internet) and the fixes for the CodeQL alerts. Please make a full backup before upgrading.
+
 ### 📍 Storage
 - **Suggest a spot**: when adding a bottle (button in the form, also shown if you save without choosing) and on the wine sheet (bottle in a rack or not), DomoCave offers up to three free spots next to the closest bottles (same wine, appellation, region, colour). For several identical bottles it proposes neighbouring spots. "Show" highlights the spot in the cellar.
 
@@ -16,7 +20,12 @@ All notable changes to DomoCave are listed here. The format follows [Keep a Chan
 - Optional **Grapeminds** wine database (free key at grapeminds.eu, 250 requests per month on the free plan): a "Grapeminds" button in "Online information" of the wine sheet searches the name you typed and fills the empty fields (producer, region, country, grapes, pairings, tasting notes, drinking window). Fields you already filled are kept unless you choose to replace them, field by field.
 - Key stored on the server only (`grapeminds.json`, never in backups, the log or API answers), monthly request counter and adjustable limit, nothing is sent without a click, and only the wine name is transmitted. The drinking window is flagged to be checked.
 
+### 💾 Backup
+- Restoring a backup made before the glass bin existed no longer breaks the deletion of a wine sheet afterwards (found by the new restore tests).
+- New automated tests export a full cellar, restore it into another one and check that placed, unplaced, drunk and deleted bottles all come back, including an older-format file, merge mode and invalid files.
+
 ### 🔒 Security
+- Fixes for the 10 CodeQL alerts: outgoing lookups only reach the three known services (Open Food Facts, UPCitemdb) over HTTPS, the password from `CAVE_PASSWORD` is now kept as a salted scrypt hash in memory, internal errors no longer return their text or stack trace to the browser (the stack goes to the server console only), the sign-in page rebuilds its return address from the page's own origin, the QR code is inserted as a parsed SVG, and the tag-stripping in the anomaly checker repeats until nothing is left.
 - Login attempts: from the 5th wrong password the address is blocked for 30 seconds, and the delay doubles with each new failure (15 minutes at most). A distributed attack slows every attempt down without locking the owner out.
 - Stricter Content-Security-Policy: scripts no longer allow `'unsafe-inline'` or `'unsafe-eval'`; the scripts embedded in the pages are allowed by SHA-256 fingerprint, and inline event handlers were removed.
 - Fonts (Manrope, Fraunces) and the label-reading engine (Tesseract.js 5.1.1 with French and English data) are now bundled in `public/vendor/` instead of being loaded from Google Fonts and jsDelivr: no external request any more to display the pages or read a label, and the policy no longer allows any external host. Licences are in `public/vendor/LICENSES.txt`. This adds about 25 MB to the package.
