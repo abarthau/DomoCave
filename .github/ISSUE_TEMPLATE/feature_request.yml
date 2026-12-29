@@ -1,43 +1,26 @@
-name: "✨ Idée / Suggestion · Feature request"
-description: "Proposer une amélioration · Suggest an improvement"
+name: "💡 Idée · Idea"
+description: "Proposer une amélioration, une traduction ou une correction de l'aide · Suggest an improvement, a translation or a help fix"
 labels: ["enhancement"]
 body:
-  - type: markdown
+  - type: textarea
+    id: idea
     attributes:
-      value: "Écrivez en français ou en anglais, comme vous voulez. · Write in English or French, as you prefer."
+      label: "Votre idée · Your idea"
+      description: "Ce que vous aimeriez pouvoir faire, et dans quelle situation. Pour une traduction ou une faute : le texte exact et l'écran. · What you would like to do, and in which situation. For a translation or typo: the exact text and the screen."
+    validations:
+      required: true
   - type: dropdown
     id: area
     attributes:
       label: "Partie concernée · Area"
       options:
-        - "Cave et casiers · Cellar and racks"
-        - "Fiche d’un vin · Wine sheet"
+        - "Cave, casiers, fiche d'un vin · Cellar, racks, wine sheet"
         - "Ajout, scan, étiquette · Adding, scan, label"
-        - "Tableau, recherche, filtres · Table, search, filters"
-        - "Benne à verre · Glass bin"
-        - "IA et API (Gemini, Claude, Mistral, Grapeminds) · AI and API"
-        - "Domotique (Jeedom, Home Assistant) · Home automation"
-        - "Carte des vins et invités · Wine list and guests"
-        - "Widget"
-        - "Sauvegarde et restauration · Backup and restore"
-        - "Interface, thème, langue · Interface, theme, language"
-        - "Installation, Docker, mise à jour · Installation, Docker, update"
+        - "IA et API · AI and API"
+        - "Domotique · Home automation"
+        - "Carte des vins, invités, widget · Wine list, guests, widget"
+        - "Traduction, aide, documentation · Translation, help, documentation"
         - "Autre · Other"
-    validations:
-      required: true
-  - type: textarea
-    id: need
-    attributes:
-      label: "Le besoin · The need"
-      description: "Quel problème voulez-vous résoudre, dans quelle situation ? · What problem do you want to solve, in which situation?"
-    validations:
-      required: true
-  - type: textarea
-    id: idea
-    attributes:
-      label: "Votre idée · Your idea"
-    validations:
-      required: true
   - type: textarea
     id: alt
     attributes:

@@ -1,42 +1,37 @@
-name: "📦 Installation, Docker, mise à jour · Install, Docker, update"
-description: "Problème pour installer, démarrer ou mettre à jour · Trouble installing, starting or updating"
+name: "📦 Installation et mise à jour · Install and update"
+description: "Problème pour installer, démarrer (Docker, Windows) ou mettre à jour · Trouble installing, starting (Docker, Windows) or updating"
 labels: ["installation"]
 body:
   - type: markdown
     attributes:
-      value: "Écrivez en français ou en anglais. · Write in English or French. Ne publiez ni mot de passe ni clé d'API. · Do not post passwords or API keys."
+      value: "⚠️ Ticket **public** : ni mot de passe ni clé d'API. · **Public** issue: no passwords or API keys. Voir le [wiki](https://github.com/abarthau/DomoCave/wiki) (Installation, Portainer). · See the [wiki](https://github.com/abarthau/DomoCave/wiki)."
   - type: dropdown
     id: install
     attributes:
-      label: "Méthode d'installation · Installation method"
+      label: "Méthode · Method"
       options:
         - "Windows (installateur · installer)"
         - "Windows (portable)"
-        - "Docker (docker run / compose)"
+        - "Docker (run / compose)"
         - "Portainer"
         - "Node.js (server.js)"
         - "Autre · Other"
     validations:
       required: true
   - type: input
-    id: version
+    id: versions
     attributes:
-      label: "Version de DomoCave (ancienne → nouvelle si mise à jour) · DomoCave version (old → new if updating)"
-      placeholder: "0.2.0 → 0.3.0"
+      label: "Versions : DomoCave (ancienne → nouvelle), Docker ou Node.js · Versions"
+      placeholder: "0.2.0 → 0.3.0, Docker 27"
   - type: textarea
     id: what
     attributes:
-      label: "Ce qui se passe · What happens"
-      description: "Message d'erreur exact, étape où cela bloque. · Exact error message, step where it fails."
+      label: "Que se passe-t-il ? · What happens?"
+      description: "Message d'erreur exact et étape qui bloque. Matériel si utile (PC, Synology…). · Exact error message and failing step. Hardware if useful."
     validations:
       required: true
   - type: textarea
-    id: env
-    attributes:
-      label: "Votre environnement · Your environment"
-      description: "Système, version de Docker ou de Node.js, matériel (PC, Synology…). · System, Docker or Node.js version, hardware."
-  - type: textarea
     id: log
     attributes:
-      label: "Journal ou sortie de commande (facultatif) · Log or command output (optional)"
+      label: "Sortie de commande ou journal (facultatif) · Command output or log (optional)"
       render: text

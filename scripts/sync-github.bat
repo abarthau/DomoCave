@@ -23,6 +23,8 @@ if errorlevel 8 (
 rem anciens modeles de tickets (remplaces par des formulaires .yml) / old issue templates (replaced by .yml forms)
 if exist ".github\ISSUE_TEMPLATE\bug_report.md" del /q ".github\ISSUE_TEMPLATE\bug_report.md"
 if exist ".github\ISSUE_TEMPLATE\feature_request.md" del /q ".github\ISSUE_TEMPLATE\feature_request.md"
+if exist ".github\ISSUE_TEMPLATE\translation.yml" del /q ".github\ISSUE_TEMPLATE\translation.yml"
+if exist ".github\ISSUE_TEMPLATE\documentation.yml" del /q ".github\ISSUE_TEMPLATE\documentation.yml"
 echo.
 echo Copie terminee vers .github / Copy done.
 choice /c ON /n /m "Supprimer le dossier _github maintenant ? Delete _github now? [O=oui, N=non] "
