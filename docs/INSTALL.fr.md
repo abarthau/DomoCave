@@ -35,7 +35,7 @@ Aucun dossier à créer ni fichier à copier : Portainer télécharge l'image to
 
 1. Dans Portainer : **Stacks > Add stack**. Donnez un nom, par exemple `domocave`.
 2. Choisissez **Web editor** et collez le contenu de [`docker/portainer-stack.yml`](../docker/portainer-stack.yml).
-3. Facultatif : dans **Environment variables**, ajoutez `CAVE_PASSWORD` (mot de passe initial), `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`. Vous pouvez aussi définir le mot de passe plus tard dans l'appli.
+3. Facultatif : dans **Environment variables**, ajoutez `CAVE_PASSWORD` (mot de passe initial), `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` ou `MISTRAL_API_KEY`. Vous pouvez aussi définir le mot de passe plus tard dans l'appli.
 4. Cliquez sur **Deploy the stack**, puis ouvrez `http://adresse-du-serveur:3000`.
 
 **Le dossier `data` n'est pas obligatoire.** Par défaut, vos données sont dans un *volume Docker* nommé `domocave-data` (visible dans Portainer, menu **Volumes**). Elles survivent aux mises à jour et aux redémarrages. Pensez à les sauvegarder (Configuration > Données, ou sauvegarde du volume).

@@ -26,6 +26,7 @@ services:
       CAVE_PASSWORD: "${CAVE_PASSWORD:-}"      # Facultatif (recommandé) : choisissez un mot de passe (variable d'environnement de la pile)
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"    # Facultatif : recherche de fiche complète (clé gratuite Google AI Studio)
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"  # Facultatif : recherche de fiche avec Claude
+      MISTRAL_API_KEY: "${MISTRAL_API_KEY:-}"      # Facultatif : recherche de fiche avec Mistral
     volumes:
       - /volume1/docker/domocave/app:/app:ro     # les fichiers de l'appli (server.js, public/, package.json)
       - /volume1/docker/domocave/data:/data      # vos données (data.json) : à sauvegarder

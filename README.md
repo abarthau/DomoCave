@@ -24,7 +24,7 @@ Born from a passion for wine, home automation and good meals with family and fri
 ## What it does
 
 - **Know your cellar**: draw your racks, place bottles, see the fill level, value, colours, vintages, grapes and maturity at a glance.
-- **Add bottles fast**: scan the barcode with the camera or a phone, read the label, or type a few letters (suggestions come from your own cellar and a built-in appellation catalogue). An optional AI search (Gemini or Claude, with *your* key) or the optional Grapeminds wine database (free key) can complete a wine sheet.
+- **Add bottles fast**: scan the barcode with the camera or a phone, read the label, or type a few letters (suggestions come from your own cellar and a built-in appellation catalogue). An optional AI search (Gemini, Claude or Mistral, with *your* key) or the optional Grapeminds wine database (free key) can complete a wine sheet.
 - **Know when to drink**: drinking windows, maturity chart, serving temperature, **aeration / decanting time**, and a "drink now" list.
 - **Pairings**: pick a dish and get the best bottles from your cellar, with the reasons. Works offline, no AI needed. A shopping list shows which classic appellations you are missing.
 - **Guest wine list**: share a QR code; guests browse the wines on their phone (read-only, no prices), ask "which wine for this dish?", compare two wines and pick one. A printable A4 wine list is included.

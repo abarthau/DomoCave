@@ -222,8 +222,8 @@ function researchHTML(b) {
           <textarea id="pasteA" rows="3" placeholder="Réponse de l'IA (le bloc JSON)…"></textarea>
           <div class="actions" style="margin-top:4px"><button type="button" id="pasteGo">Remplir la fiche</button></div></details>
         <label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px"><input type="checkbox" id="onlyMissing" style="margin-top:3px"><span>Chercher seulement les informations manquantes<br><small id="missList"></small></span></label>
-        ${caps.research ? `<details style="margin-top:6px"><summary>Ou recherche automatique (clé ${caps.research === 'gemini' ? 'Gemini' : 'Claude'} configurée)</summary>
-          <p class="muted" style="margin:4px 0">Recherche web via ${caps.research === 'gemini' ? 'Gemini (Google)' : 'Claude'} : quelques dizaines de secondes.</p>
+        ${caps.research ? `<details style="margin-top:6px"><summary>Ou recherche automatique (clé ${aiName(caps.research)} configurée)</summary>
+          <p class="muted" style="margin:4px 0">Recherche web via ${caps.research === 'gemini' ? 'Gemini (Google)' : aiName(caps.research)} : quelques dizaines de secondes.</p>
           <div class="actions" style="margin-top:4px"><button type="button" id="research">Rechercher la fiche complète</button></div></details>` : ''}
         <div id="researchRes" class="muted" style="margin-top:6px"></div></div>
       <div class="notice"><strong>Informations en ligne</strong>
@@ -231,7 +231,7 @@ function researchHTML(b) {
         <div id="gmRes" class="muted" style="margin-top:6px"></div>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="overwrite" style="width:auto"> Écraser les champs déjà remplis</label>
         <div id="onlineLinks" class="muted" style="margin-top:6px"></div>
-        <div id="onlineRes" class="muted" style="margin-top:6px">${caps.research ? 'La recherche web (' + (caps.research === 'gemini' ? 'Gemini' : 'Claude') + ') complétera les champs vides.' : 'Les champs vides seront complétés avec la correspondance choisie (base Open Food Facts : peu de châteaux ; préférez la question à Gemini/Copilot ci-dessus).'}</div></div>`;
+        <div id="onlineRes" class="muted" style="margin-top:6px">${caps.research ? 'La recherche web (' + aiName(caps.research) + ') complétera les champs vides.' : 'Les champs vides seront complétés avec la correspondance choisie (base Open Food Facts : peu de châteaux ; préférez la question à Gemini/Copilot ci-dessus).'}</div></div>`;
 }
 function wireResearch(FORM, autoSearch) {
   let found = [];

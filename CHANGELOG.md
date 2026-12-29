@@ -20,6 +20,9 @@ This version adds spot suggestions when storing a bottle, a clearer glass bin, a
 - Optional **Grapeminds** wine database (free key at grapeminds.eu, 250 requests per month on the free plan): a "Grapeminds" button in "Online information" of the wine sheet searches the name you typed and fills the empty fields (producer, region, country, grapes, pairings, tasting notes, drinking window). Fields you already filled are kept unless you choose to replace them, field by field.
 - Key stored on the server only (`grapeminds.json`, never in backups, the log or API answers), monthly request counter and adjustable limit, nothing is sent without a click, and only the wine name is transmitted. The drinking window is flagged to be checked.
 
+### 🤖 AI and API
+- **Mistral AI** is now available next to Gemini and Claude in Configuration > AI and API (key, model, connection test, or the `MISTRAL_API_KEY` variable). It does the web search of wine sheets and deals through Mistral's built-in web search, with the sources it returns. Automatic mode picks the first service that has a key (Gemini, Claude, Mistral). Reading labels from photos still uses Claude only. Tested against a local fake server only, not with a real Mistral account.
+
 ### 💾 Backup
 - Restoring a backup made before the glass bin existed no longer breaks the deletion of a wine sheet afterwards (found by the new restore tests).
 - New automated tests export a full cellar, restore it into another one and check that placed, unplaced, drunk and deleted bottles all come back, including an older-format file, merge mode and invalid files.

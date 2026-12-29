@@ -21,6 +21,9 @@ Cette version ajoute la suggestion d'emplacement au rangement, une benne à verr
 - Base de vins **Grapeminds** facultative (clé gratuite sur grapeminds.eu, 250 requêtes par mois avec l'offre gratuite) : un bouton « Grapeminds » dans « Informations en ligne » de la fiche d'un vin cherche le nom saisi et complète les champs vides (domaine, région, pays, cépages, accords, dégustation, période de garde). Les champs déjà remplis sont conservés, sauf si vous choisissez de les remplacer, champ par champ.
 - Clé conservée uniquement sur le serveur (`grapeminds.json`, jamais dans les sauvegardes, le journal ni les réponses de l'API), compteur mensuel de requêtes et limite réglable ; rien n'est envoyé sans clic, et seul le nom du vin est transmis. La période de garde est signalée « à vérifier ».
 
+### 🤖 IA et API
+- **Mistral AI** est maintenant proposé à côté de Gemini et Claude dans Configuration > IA et API (clé, modèle, test de connexion, ou variable `MISTRAL_API_KEY`). Il fait la recherche web des fiches et des bonnes affaires avec la recherche web intégrée de Mistral, et reprend les sources qu'elle renvoie. Le mode automatique prend le premier service qui a une clé (Gemini, Claude, Mistral). La lecture d'étiquettes en photo reste réservée à Claude. Testé seulement contre un faux serveur local, pas avec un vrai compte Mistral.
+
 ### 💾 Sauvegarde
 - La restauration d'une sauvegarde faite avant l'existence de la benne à verre ne casse plus la suppression d'une fiche ensuite (trouvé par les nouveaux tests de restauration).
 - De nouveaux tests automatiques exportent une cave complète, la restaurent dans une autre et vérifient que les bouteilles rangées, non affectées, bues et supprimées reviennent, y compris avec un fichier d'ancien format, en mode fusion et avec des fichiers invalides.

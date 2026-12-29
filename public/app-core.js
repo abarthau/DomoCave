@@ -23,6 +23,7 @@ const inCave = () => S.bottles.filter(b => b.status === 'in');
 const slotMode = () => { try { return localStorage.getItem('slotMode') === 'mature' ? 'mature' : 'color'; } catch { return 'color'; } };
 const rackOf = id => S.racks.find(r => r.id === id);
 const at = (r, i, j) => inCave().find(b => b.rack === r && b.row === i && b.col === j);
+const aiName = p => ({ gemini: 'Gemini', claude: 'Claude', mistral: 'Mistral' })[p] || String(p || '');   // nom affiché du service de recherche en ligne
 const unplaced = b => b.status === 'in' && (b.rack == null || b.rack === '' || !rackOf(b.rack));
 const loc = b => b.status && b.status !== 'in' ? 'Dans la benne à verre' : unplaced(b) ? 'Non affectée à un casier' : `${esc(rackOf(b.rack)?.name || '?')} · rangée ${b.row + 1} · colonne ${b.col + 1}`;
 const cap = s => { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };

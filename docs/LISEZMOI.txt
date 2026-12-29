@@ -85,7 +85,7 @@ FONCTIONS PRINCIPALES (⚙ Configuration dans l'appli)
 - Sécurité : mot de passe modifiable ; dès le 5e mot de passe erroné, l'adresse concernée est bloquée 30 secondes, puis le délai double à chaque échec (15 minutes au plus). REQUIRE_PASSWORD=1 refuse les autres machines tant qu'aucun mot de passe n'existe.
   Auto-évaluation au regard des recommandations de l'ANSSI (sans certification) : voir SECURITY.fr.md et la page « Sécurité » du wiki.
 - Domotique (ex-Climat) : température et hygrométrie de la cave lues dans Jeedom ou Home Assistant (historique et graphiques sur le tableau de bord), avec commandes de la lumière et de la clim / du chauffage de la cave (réservées à la personne connectée). Home Assistant : adresse, jeton d'accès longue durée et noms d'entités (sensor.…, light.…, climate.…).
-- IA et API : clés Gemini / Claude (enregistrées sur le serveur, jamais dans les sauvegardes), choix du fournisseur. Base de vins Grapeminds (facultatif, clé gratuite sur grapeminds.eu, 250 requêtes par mois) : bouton « Grapeminds » dans « Informations en ligne » de la fiche d'un vin, pour compléter les champs vides ; compteur et limite mensuels réglables.
+- IA et API : clés Gemini / Claude / Mistral (enregistrées sur le serveur, jamais dans les sauvegardes), choix du fournisseur. Base de vins Grapeminds (facultatif, clé gratuite sur grapeminds.eu, 250 requêtes par mois) : bouton « Grapeminds » dans « Informations en ligne » de la fiche d'un vin, pour compléter les champs vides ; compteur et limite mensuels réglables.
 - Diagnostic : journaux (niveau réglable, téléchargement), version du serveur.
 - Suggestion d'emplacement : bouton « Proposer un emplacement » à l'ajout, « Suggérer un emplacement » sur la fiche.
   Jusqu'à 3 emplacements libres à côté des bouteilles les plus proches (vin, appellation, région, couleur).
@@ -116,7 +116,7 @@ PORT            3000 par défaut
 REQUIRE_PASSWORD  1 = les autres machines sont refusées tant qu'aucun mot de passe n'existe (ce PC peut encore le définir ; avec Docker, utilisez plutôt CAVE_PASSWORD)
 CAVE_PASSWORD   mot de passe initial. Vide = pas de protection. Un mot de passe défini dans l'appli (Profil et sécurité) a la priorité
 DATA_DIR        dossier des données (par défaut : sous-dossier data/ ; une ancienne installation dont data.json est à côté de server.js reste inchangée)
-GEMINI_API_KEY / ANTHROPIC_API_KEY   recherche de fiche complète par IA (facultatif)
+GEMINI_API_KEY / ANTHROPIC_API_KEY / MISTRAL_API_KEY   recherche de fiche complète par IA (facultatif)
 
 AIDE INTEGREE
   Bouton « Aide » de l'en-tête (ou touche ?) : décrit toutes les parties de

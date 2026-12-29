@@ -34,7 +34,7 @@ test('aucun gestionnaire en ligne (onclick, onerror…) dans les pages', () => {
 });
 
 test("aucun secret (mot de passe, clés d'API, jetons) n'apparaît dans les réponses de l'API ni dans le journal", async () => {
-  const SECRETS = { CAVE_PASSWORD: 'mdp-secret-9f3a1c77', GEMINI_API_KEY: 'gem-secret-4b7d2e91', ANTHROPIC_API_KEY: 'ant-secret-c1e85a02', GRAPEMINDS_API_KEY: 'gm-secret-77aa31d4' };
+  const SECRETS = { CAVE_PASSWORD: 'mdp-secret-9f3a1c77', GEMINI_API_KEY: 'gem-secret-4b7d2e91', ANTHROPIC_API_KEY: 'ant-secret-c1e85a02', MISTRAL_API_KEY: 'mi-secret-5d2f8a13', GRAPEMINDS_API_KEY: 'gm-secret-77aa31d4' };
   const HA = 'ha-token-secret-5e0b9c13', JEE = 'jeedom-secret-d2c4f6a8';
   const S = await startServer(SECRETS), auth = { Authorization: 'Basic ' + Buffer.from('x:' + SECRETS.CAVE_PASSWORD).toString('base64') };
   try {

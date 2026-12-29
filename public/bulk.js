@@ -22,10 +22,10 @@
   async function setup() {
     let cap = {}; try { cap = await api('/api/capabilities'); } catch {}
     if (!cap.research) {
-      box.innerHTML = `<p>La recherche automatique en masse nécessite une clé API sur le serveur (<code>GEMINI_API_KEY</code> ou <code>ANTHROPIC_API_KEY</code>) : sans clé, Gemini et Copilot ne peuvent être utilisés qu'à la main, bouteille par bouteille, par copier-coller.</p><p class="muted">Définissez la clé dans les variables d'environnement du conteneur (Portainer) ou de Windows, puis redémarrez le serveur.</p>`;
+      box.innerHTML = `<p>La recherche automatique en masse nécessite une clé API sur le serveur (<code>GEMINI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code> ou <code>MISTRAL_API_KEY</code>) : sans clé, Gemini et Copilot ne peuvent être utilisés qu'à la main, bouteille par bouteille, par copier-coller.</p><p class="muted">Définissez la clé dans les variables d'environnement du conteneur (Portainer) ou de Windows, puis redémarrez le serveur.</p>`;
       return;
     }
-    box.innerHTML = `<p class="muted">Interroge le web (${cap.research === 'gemini' ? 'Gemini' : 'Claude'}) pour chaque vin de la cave, puis vous propose les mises à jour. <b>Rien n'est modifié avant votre validation</b>, et une sauvegarde automatique est faite avant chaque actualisation.</p>
+    box.innerHTML = `<p class="muted">Interroge le web (${aiName(cap.research)}) pour chaque vin de la cave, puis vous propose les mises à jour. <b>Rien n'est modifié avant votre validation</b>, et une sauvegarde automatique est faite avant chaque actualisation.</p>
       <fieldset><legend>Informations à rechercher</legend><div class="bfields">${Object.keys(LAB).filter(k => !/^price(Min|Max)$/.test(k)).map(k => `<label><input type="checkbox" name="bf" value="${k}"${DEFAULT.includes(k) ? ' checked' : ''}> ${k === 'price' ? 'Prix (mini, maxi)' : LAB[k]}</label>`).join('')}</div></fieldset>
       <p><label><input type="checkbox" id="bInc" checked> Seulement les vins où il manque au moins une de ces informations</label><br>
       <label><input type="checkbox" id="bOver"> Proposer aussi de remplacer les valeurs déjà renseignées (ex. actualiser les prix)</label></p>

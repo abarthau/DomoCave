@@ -1,7 +1,7 @@
 # © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0.
 # Pile (stack) pour Portainer : Stacks > Add stack > Web editor > collez ce fichier > Deploy the stack.
 # Image publiée par le compte GitHub abarthau (ghcr.io/abarthau/domocave).
-# Variables facultatives à renseigner dans « Environment variables » de la pile : CAVE_PASSWORD, GEMINI_API_KEY, ANTHROPIC_API_KEY.
+# Variables facultatives à renseigner dans « Environment variables » de la pile : CAVE_PASSWORD, GEMINI_API_KEY, ANTHROPIC_API_KEY, MISTRAL_API_KEY.
 services:
   domocave:
     image: ghcr.io/abarthau/domocave:latest
@@ -14,6 +14,7 @@ services:
       CAVE_PASSWORD: "${CAVE_PASSWORD:-}"                 # Facultatif (recommandé) : mot de passe initial, modifiable ensuite dans l'appli
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"               # Facultatif : recherche de fiche par IA (clé gratuite Google AI Studio)
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"         # Facultatif : recherche de fiche par IA avec Claude
+      MISTRAL_API_KEY: "${MISTRAL_API_KEY:-}"             # Facultatif : recherche de fiche par IA avec Mistral
     volumes:
       - domocave-data:/data   # Vos données (volume Docker). Facultatif : remplacez par un dossier, voir plus bas
     security_opt:

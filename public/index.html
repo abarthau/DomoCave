@@ -204,7 +204,7 @@
   <p><button type="button" id="cfgSplit">Séparer région et appellation…</button> <span id="cfgSplitMsg" class="muted"></span></p>
 </section>
 <section data-panel="ai" hidden>
-  <p><label>Recherche automatique des informations sur les vins<br><select id="aiProvider"><option value="auto">Automatique (Gemini s'il a une clé, sinon Claude)</option><option value="gemini">Toujours Gemini</option><option value="claude">Toujours Claude</option><option value="none">Aucune (copier-coller uniquement)</option></select></label></p>
+  <p><label>Recherche automatique des informations sur les vins<br><select id="aiProvider"><option value="auto">Automatique (Gemini, sinon Claude, sinon Mistral : le premier qui a une clé)</option><option value="gemini">Toujours Gemini</option><option value="claude">Toujours Claude</option><option value="mistral">Toujours Mistral</option><option value="none">Aucune (copier-coller uniquement)</option></select></label></p>
   <fieldset class="aibox"><legend>Gemini (Google)</legend>
     <p><label>Clé API<br><input type="password" id="aiGKey" autocomplete="new-password" placeholder="Clé API Gemini"></label></p>
     <p class="muted"><small id="aiGState"></small> <button type="button" id="aiGClear" hidden>Supprimer la clé</button></p>
@@ -218,6 +218,13 @@
     <p><label>Modèle<br><input type="text" id="aiCModel" autocomplete="off"></label></p>
     <p><button type="button" id="aiCTest">Tester Claude</button> <small class="muted" id="aiCMsg"></small></p>
     <p class="muted"><small>Offre payante à l'usage : clé sur <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>. Sert à la recherche web des fiches et à la lecture des étiquettes en photo.</small></p>
+  </fieldset>
+  <fieldset class="aibox"><legend>Mistral AI</legend>
+    <p><label>Clé API<br><input type="password" id="aiMKey" autocomplete="new-password" placeholder="Clé API Mistral"></label></p>
+    <p class="muted"><small id="aiMState"></small> <button type="button" id="aiMClear" hidden>Supprimer la clé</button></p>
+    <p><label>Modèle<br><input type="text" id="aiMModel" autocomplete="off"></label></p>
+    <p><button type="button" id="aiMTest">Tester Mistral</button> <small class="muted" id="aiMMsg"></small></p>
+    <p class="muted"><small>Clé sur <a href="https://console.mistral.ai/api-keys" target="_blank" rel="noopener">console.mistral.ai</a> (offre gratuite d'essai avec limites, puis paiement à l'usage). Sert à la recherche web des fiches ; la lecture des étiquettes en photo n'utilise pas Mistral.</small></p>
   </fieldset>
   <fieldset class="aibox"><legend>Copilot (Microsoft) et accès web</legend>
     <p class="muted"><small>Copilot n'a pas d'API gratuite pour les particuliers : il s'utilise par copier-coller (l'appli copie la question, vous la collez dans Copilot, puis vous collez sa réponse). Gemini peut aussi s'utiliser ainsi, sans clé.</small></p>

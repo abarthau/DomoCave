@@ -16,6 +16,7 @@ services:
       CAVE_PASSWORD: "${CAVE_PASSWORD:-}"            # Facultatif (recommandé) : un mot de passe (ou à définir dans Configuration > Profil et sécurité)
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"          # Facultatif : recherche de fiche (clé gratuite Google AI Studio)
       ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"    # Facultatif : recherche de fiche avec Claude
+      MISTRAL_API_KEY: "${MISTRAL_API_KEY:-}"        # Facultatif : recherche de fiche avec Mistral
     volumes:
       - domocave-data:/data               # vos données : à sauvegarder (ou remplacez par un dossier : ./data:/data, droits pour l'utilisateur 1000)
     security_opt:

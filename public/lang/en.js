@@ -2375,5 +2375,13 @@ I18N.register('en','English',{
 "premier emplacement libre (aucune bouteille proche)": "first free spot (no similar bottle nearby)",
 "dans un casier de vins proches": "in a rack of similar wines",
 "Choisissez un emplacement (propositions ci-dessous), ou « Sans casier »": "Choose a spot (suggestions below), or “No rack”",
-
+"Automatique (Gemini, sinon Claude, sinon Mistral : le premier qui a une clé)": "Automatic (Gemini, otherwise Claude, otherwise Mistral: the first one with a key)",
+"Toujours Mistral": "Always Mistral",
+"Tester Mistral": "Test Mistral",
+"Clé API Mistral": "Mistral API key",
+"Aucune clé Mistral.": "No Mistral key.",
+"Clé sur": "Key at",
+"(offre gratuite d'essai avec limites, puis paiement à l'usage). Sert à la recherche web des fiches ; la lecture des étiquettes en photo n'utilise pas Mistral.": "(limited free trial, then pay-as-you-go). Used for the web search of sheets; reading labels from photos does not use Mistral.",
+"Erreur interne du serveur": "Internal server error",
+"Adresse non autorisée": "Address not allowed"
 });

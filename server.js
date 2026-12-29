@@ -383,13 +383,15 @@ function climateView(days) {
 
 /* ---------- Assistants IA : clés et modèles modifiables dans l'appli (ai.json, 0600, hors sauvegardes) ; les variables d'environnement restent le repli ---------- */
 const AI_FILE = path.join(DATA_DIR, 'ai.json');
-let AI = { provider: 'auto', geminiKey: '', geminiModel: '', claudeKey: '', claudeModel: '', geminiWeb: 'https://gemini.google.com/app', copilotWeb: 'https://copilot.microsoft.com/', assistant: 'gemini' };
+let AI = { provider: 'auto', geminiKey: '', geminiModel: '', claudeKey: '', claudeModel: '', mistralKey: '', mistralModel: '', geminiWeb: 'https://gemini.google.com/app', copilotWeb: 'https://copilot.microsoft.com/', assistant: 'gemini' };
 try { Object.assign(AI, JSON.parse(fs.readFileSync(AI_FILE, 'utf8'))); } catch {}
 const saveAI = () => writeAtomic(AI_FILE, AI, 0o600);
 const geminiKey = () => AI.geminiKey || process.env.GEMINI_API_KEY || '';
 const claudeKey = () => AI.claudeKey || process.env.ANTHROPIC_API_KEY || '';
+const mistralKey = () => AI.mistralKey || process.env.MISTRAL_API_KEY || '';
 const geminiModel = () => AI.geminiModel || process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const claudeModel = () => AI.claudeModel || process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
+const mistralModel = () => AI.mistralModel || process.env.MISTRAL_MODEL || 'mistral-medium-latest';
 
 /* ---------- Grapeminds (base de vins, facultatif) : clé dans grapeminds.json (0600, hors sauvegardes) ; variables d'environnement en repli.
    Aucune requête sans clic de l'utilisateur ; compteur mensuel local pour ne pas épuiser l'offre gratuite (250 requêtes/mois) ---------- */
@@ -584,7 +586,8 @@ function parseResearch(txt, sources) {
   out.sources = [...(sources || [])].slice(0, 8).map(([url, title]) => ({ url, title }));
   return out;
 }
-const researchProvider = () => AI.provider === 'none' ? '' : AI.provider === 'gemini' ? (geminiKey() ? 'gemini' : '') : AI.provider === 'claude' ? (claudeKey() ? 'claude' : '') : geminiKey() ? 'gemini' : claudeKey() ? 'claude' : '';
+const AI_KEYS = { gemini: geminiKey, claude: claudeKey, mistral: mistralKey };
+const researchProvider = () => AI.provider === 'none' ? '' : AI_KEYS[AI.provider] ? (AI_KEYS[AI.provider]() ? AI.provider : '') : ['gemini', 'claude', 'mistral'].find(k => AI_KEYS[k]()) || '';   // « auto » : Gemini, puis Claude, puis Mistral selon la clé disponible
 async function researchGemini(w, pr = RESEARCH_PROMPT, ps = parseResearch) {
   const model = geminiModel();
   const r = await fetch(`${process.env.GEMINI_URL || 'https://generativelanguage.googleapis.com'}/v1beta/models/${model}:generateContent`, {
@@ -620,7 +623,25 @@ async function researchClaude(w, pr = RESEARCH_PROMPT, ps = parseResearch) {
   }
   return ps(txt, sources);
 }
-const researchWine = w => researchProvider() === 'gemini' ? researchGemini(w) : researchProvider() === 'claude' ? researchClaude(w) : Promise.reject(new Error('Aucune clé API définie'));
+async function researchMistral(w, pr = RESEARCH_PROMPT, ps = parseResearch) {   // API Conversations de Mistral avec l'outil intégré web_search (les sources viennent des fragments « tool_reference »)
+  const r = await fetch((process.env.MISTRAL_URL || 'https://api.mistral.ai') + '/v1/conversations', {
+    method: 'POST', signal: AbortSignal.timeout(120000),
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ' + mistralKey() },
+    body: JSON.stringify({ model: mistralModel(), inputs: [{ role: 'user', content: pr(w) }], tools: [{ type: 'web_search' }], store: false })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(mistralErr(j, r.status));
+  const sources = new Map(); let txt = '';
+  for (const o of j.outputs || []) if (o && o.type === 'message.output') {
+    if (typeof o.content === 'string') txt += o.content;
+    else for (const c of o.content || []) { if (c.type === 'text') txt += c.text || ''; else if (c.type === 'tool_reference' && c.url) sources.set(c.url, c.title || c.url); }
+  }
+  return ps(txt, sources);
+}
+const mistralErr = (j, st) => (typeof j.message === 'string' ? j.message : j.error && j.error.message ? j.error.message : typeof j.detail === 'string' ? j.detail : 'HTTP ' + st) + (st === 401 ? ' (clé refusée)' : st === 429 ? ' (limite atteinte : réessayez plus tard ou utilisez le copier-coller)' : '');
+const RESEARCHERS = { gemini: researchGemini, claude: researchClaude, mistral: researchMistral };
+const researchWith = (w, pr, ps) => RESEARCHERS[researchProvider()] ? RESEARCHERS[researchProvider()](w, pr, ps) : Promise.reject(new Error('Aucune clé API définie'));
+const researchWine = w => researchWith(w);
 
 /* ── Bonnes affaires : recherche en ligne d'offres pour un vin de la liste de courses ── */
 const DEALS_PROMPT = w => {
@@ -656,7 +677,7 @@ function parseDeals(txt, sources) {
   }
   return { offers, note: String(f.note || '').trim().slice(0, 300), sources: src.slice(0, 8) };
 }
-const dealsWine = w => researchProvider() === 'gemini' ? researchGemini(w, DEALS_PROMPT, parseDeals) : researchProvider() === 'claude' ? researchClaude(w, DEALS_PROMPT, parseDeals) : Promise.reject(new Error('Aucune clé API définie'));
+const dealsWine = w => researchWith(w, DEALS_PROMPT, parseDeals);
 
 /* Recherche directe (sans IA) : pages de recherche de sites marchands, lecture des données structurées schema.org (JSON-LD) quand le site en fournit.
    Aucune offre n'est inventée : seuls les produits réellement lus (nom, prix, lien) sont retenus ; l'argument est calculé (écart avec la médiane des offres lues). */
@@ -1193,20 +1214,23 @@ http.createServer(async (req, res) => {
         const src = (a, e) => a ? 'app' : e ? 'env' : '';
         return send(200, { provider: AI.provider, effective: researchProvider(), assistant: AI.assistant, geminiWeb: AI.geminiWeb, copilotWeb: AI.copilotWeb,
           gemini: { hasKey: !!geminiKey(), source: src(AI.geminiKey, process.env.GEMINI_API_KEY), model: AI.geminiModel, modelDefault: process.env.GEMINI_MODEL || 'gemini-flash-latest' },
-          claude: { hasKey: !!claudeKey(), source: src(AI.claudeKey, process.env.ANTHROPIC_API_KEY), model: AI.claudeModel, modelDefault: process.env.CLAUDE_MODEL || 'claude-sonnet-5-5' } });
+          claude: { hasKey: !!claudeKey(), source: src(AI.claudeKey, process.env.ANTHROPIC_API_KEY), model: AI.claudeModel, modelDefault: process.env.CLAUDE_MODEL || 'claude-sonnet-5-5' },
+          mistral: { hasKey: !!mistralKey(), source: src(AI.mistralKey, process.env.MISTRAL_API_KEY), model: AI.mistralModel, modelDefault: process.env.MISTRAL_MODEL || 'mistral-medium-latest' } });
       }
       if (p === '/api/ai' && req.method === 'POST') {
         const url = (v, d) => { const u = String(v ?? '').trim(); return /^https:\/\/[^\s]+$/i.test(u) ? u.slice(0, 300) : d; };
-        if (['auto', 'gemini', 'claude', 'none'].includes(body.provider)) AI.provider = body.provider;
+        if (['auto', 'gemini', 'claude', 'mistral', 'none'].includes(body.provider)) AI.provider = body.provider;
         if (['gemini', 'copilot'].includes(body.assistant)) AI.assistant = body.assistant;
         if (typeof body.geminiKey === 'string' && body.geminiKey.trim()) AI.geminiKey = body.geminiKey.trim().slice(0, 300);
         if (typeof body.claudeKey === 'string' && body.claudeKey.trim()) AI.claudeKey = body.claudeKey.trim().slice(0, 300);
-        if (body.clearGeminiKey) AI.geminiKey = ''; if (body.clearClaudeKey) AI.claudeKey = '';
+        if (typeof body.mistralKey === 'string' && body.mistralKey.trim()) AI.mistralKey = body.mistralKey.trim().slice(0, 300);
+        if (body.clearGeminiKey) AI.geminiKey = ''; if (body.clearClaudeKey) AI.claudeKey = ''; if (body.clearMistralKey) AI.mistralKey = '';
         if (body.geminiModel !== undefined) AI.geminiModel = String(body.geminiModel).trim().replace(/[^\w.\-]/g, '').slice(0, 80);
         if (body.claudeModel !== undefined) AI.claudeModel = String(body.claudeModel).trim().replace(/[^\w.\-]/g, '').slice(0, 80);
+        if (body.mistralModel !== undefined) AI.mistralModel = String(body.mistralModel).trim().replace(/[^\w.\-]/g, '').slice(0, 80);
         if (body.geminiWeb !== undefined) AI.geminiWeb = url(body.geminiWeb, 'https://gemini.google.com/app');
         if (body.copilotWeb !== undefined) AI.copilotWeb = url(body.copilotWeb, 'https://copilot.microsoft.com/');
-        saveAI(); log('info', 'Configuration IA modifiée', { provider: AI.provider, effective: researchProvider(), geminiModel: geminiModel(), claudeModel: claudeModel(), geminiKey: !!geminiKey(), claudeKey: !!claudeKey() });
+        saveAI(); log('info', 'Configuration IA modifiée', { provider: AI.provider, effective: researchProvider(), geminiModel: geminiModel(), claudeModel: claudeModel(), mistralModel: mistralModel(), mistralKey: !!mistralKey(), geminiKey: !!geminiKey(), claudeKey: !!claudeKey() });
         return send(200, { ok: true, effective: researchProvider() });
       }
       if (p === '/api/ai/test' && req.method === 'POST') {
@@ -1224,8 +1248,14 @@ http.createServer(async (req, res) => {
             const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error((j.error && j.error.message) || 'HTTP ' + r.status);
             log('info', `Test Claude OK (${claudeModel()}, ${Date.now() - t0} ms)`); return send(200, { ok: true, model: claudeModel(), ms: Date.now() - t0 });
           }
+          if (body.which === 'mistral') {
+            if (!mistralKey()) return send(400, { error: 'Aucune clé Mistral.' });
+            const r = await fetch((process.env.MISTRAL_URL || 'https://api.mistral.ai') + '/v1/chat/completions', { method: 'POST', signal: AbortSignal.timeout(30000), headers: { 'content-type': 'application/json', authorization: 'Bearer ' + mistralKey() }, body: JSON.stringify({ model: mistralModel(), max_tokens: 10, messages: [{ role: 'user', content: 'Réponds uniquement : OK' }] }) });
+            const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(mistralErr(j, r.status));
+            log('info', `Test Mistral OK (${mistralModel()}, ${Date.now() - t0} ms)`); return send(200, { ok: true, model: mistralModel(), ms: Date.now() - t0 });
+          }
           return send(400, { error: 'Assistant inconnu' });
-        } catch (e) { const who = body.which === 'gemini' ? 'Gemini' : 'Claude'; log('warn', `Test ${who} échoué : ${errMsg(e, who)}`); return send(502, { error: errMsg(e, who) }); }
+        } catch (e) { const who = { gemini: 'Gemini', mistral: 'Mistral' }[body.which] || 'Claude'; log('warn', `Test ${who} échoué : ${errMsg(e, who)}`); return send(502, { error: errMsg(e, who) }); }
       }
       if (p === '/api/settings' && req.method === 'GET') return send(200, { ...SET, logLevelEffective: Object.keys(LEVELS)[logMin()], logLevelEnv: process.env.LOG_LEVEL || '' });
       if (p === '/api/settings' && req.method === 'POST') {

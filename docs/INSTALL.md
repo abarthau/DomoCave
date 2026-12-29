@@ -35,7 +35,7 @@ No folder to create and no file to copy: Portainer downloads the image by itself
 
 1. In Portainer: **Stacks > Add stack**. Give it a name, for example `domocave`.
 2. Choose **Web editor** and paste the content of [`docker/portainer-stack.yml`](../docker/portainer-stack.yml).
-3. Optional: in **Environment variables**, add `CAVE_PASSWORD` (initial password), `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`. You can also set the password later in the app.
+3. Optional: in **Environment variables**, add `CAVE_PASSWORD` (initial password), `GEMINI_API_KEY`, `ANTHROPIC_API_KEY` or `MISTRAL_API_KEY`. You can also set the password later in the app.
 4. Click **Deploy the stack**, then open `http://server-address:3000`.
 
 **The `data` folder is not required.** By default your data lives in a named *Docker volume* called `domocave-data` (visible in Portainer, **Volumes** menu). It survives updates and restarts. Remember to back it up (Configuration > Data, or a backup of the volume).

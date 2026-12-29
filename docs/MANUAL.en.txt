@@ -116,7 +116,7 @@ PORT            3000 by default
 REQUIRE_PASSWORD  1 = other machines are refused until a password exists (this PC can still set it; with Docker, use CAVE_PASSWORD instead)
 CAVE_PASSWORD   initial password. Empty = no protection. A password set in the app (Profile and security) takes priority
 DATA_DIR        data folder (default: data/ subfolder; an older installation whose data.json sits next to server.js stays unchanged)
-GEMINI_API_KEY / ANTHROPIC_API_KEY   full sheet search by AI (optional)
+GEMINI_API_KEY / ANTHROPIC_API_KEY / MISTRAL_API_KEY   full sheet search by AI (optional)
 
 BUILT-IN HELP
   "Help" button in the header (or the ? key): describes every part of the
