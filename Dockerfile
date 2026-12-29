@@ -7,10 +7,14 @@ FROM node:22-alpine
 LABEL org.opencontainers.image.title="DomoCave" \
       org.opencontainers.image.description="Gestionnaire de cave à vin local (Node.js, sans dépendance)" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
-      org.opencontainers.image.source="https://github.com/OWNER/domocave"
+      org.opencontainers.image.source="https://github.com/abarthau/domocave"
 
 # facultatif : sauvegarde des données sur un partage Samba (Configuration > Données)
-RUN apk add --no-cache samba-client tzdata
+# apk upgrade : applique les correctifs de sécurité Alpine parus depuis la publication de l'image de base (busybox, etc.)
+# Suppression de npm, npx, corepack et yarn : DomoCave n'a aucune dépendance et ne lance que « node server.js ».
+# Ces outils embarquent des dizaines de bibliothèques (tar, glob, semver…) qui n'ont aucune utilité ici et alourdissent l'analyse de sécurité.
+RUN apk upgrade --no-cache && apk add --no-cache samba-client tzdata \
+ && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 WORKDIR /app
 COPY package.json server.js ./

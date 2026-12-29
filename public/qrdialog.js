@@ -22,7 +22,7 @@
   const draw = () => {
     const v = d.querySelector('#qrUrl').value.trim(), box = d.querySelector('#qrBox');
     const a = d.querySelector('#qrLink');
-    if (/^https?:\/\//i.test(v)) { a.href = v; a.hidden = false; } else { a.removeAttribute('href'); a.hidden = true; }   // seules les adresses http(s) deviennent un lien
+    if (v.startsWith('https://') || v.startsWith('http://')) { a.href = v; a.hidden = false; } else { a.removeAttribute('href'); a.hidden = true; }   // seules les adresses http(s) deviennent un lien
     try { box.replaceChildren(qrNode(v, 240)); } catch (e) { box.textContent = e.message; }
     try { localStorage.setItem('qrBase', v.replace(/\/(carte|carte_des_vins)\.html.*$/, '')); } catch {}
   };
