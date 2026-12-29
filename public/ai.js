@@ -3,6 +3,9 @@
 (function () {
   if (!$('#aiSave')) return;
   const state = (a, who) => !a.hasKey ? 'Aucune clé.' : a.source === 'app' ? 'Clé enregistrée dans l\'application.' : 'Clé fournie par le serveur (variable d\'environnement) ; en saisir une ici la remplace.';
+  /* Blocs repliables (voir cfgfold.js) : un fournisseur sans clé reste replié, un fournisseur utilisé est déplié. */
+  const fold = window.cfgFold;
+  const boxOf = id => $(id) && $(id).closest('fieldset');
   window.aiLoad = async () => {
     try {
       const j = await api('/api/ai');
@@ -11,6 +14,8 @@
         $('#ai' + id + 'Key').value = ''; $('#ai' + id + 'State').textContent = state(a); $('#ai' + id + 'Clear').hidden = a.source !== 'app';
         $('#ai' + id + 'Model').value = a.model; $('#ai' + id + 'Model').placeholder = a.modelDefault + ' (par défaut)';
       }
+      for (const [id, a] of [['#aiGKey', j.gemini], ['#aiCKey', j.claude], ['#aiMKey', j.mistral]]) fold(boxOf(id), !!a.hasKey, false);
+      fold(boxOf('#aiCopilot'), !j.effective || j.assistant === 'copilot', false);   // le copier-coller sert surtout quand aucune clé n'est définie
       $('#aiMsg').textContent = j.effective ? `Recherche automatique active : ${aiName(j.effective)}.` : 'Recherche automatique inactive (copier-coller uniquement).';
     } catch (e) { $('#aiMsg').textContent = e.message; }
   };
@@ -32,6 +37,7 @@
     window.gmLoad = async () => {
       try {
         const j = await api('/api/grapeminds');
+        fold(boxOf('#gmKey'), !!j.hasKey, false);
         $('#gmKey').value = ''; $('#gmLimit').value = j.limit; $('#gmClear').hidden = j.source !== 'app';
         gmShow((j.hasKey ? (j.source === 'app' ? 'Clé enregistrée dans l\'application.' : 'Clé fournie par le serveur (variable d\'environnement).') : 'Aucune clé.') + ` Requêtes ce mois-ci : ${j.used} sur ${j.limit}.`);
       } catch (e) { gmShow(e.message, true); }

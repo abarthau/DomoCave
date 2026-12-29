@@ -21,6 +21,7 @@ This version adds spot suggestions when storing a bottle, a clearer glass bin, a
 - Key stored on the server only (`grapeminds.json`, never in backups, the log or API answers), monthly request counter and adjustable limit, nothing is sent without a click, and only the wine name is transmitted. The drinking window is flagged to be checked.
 
 ### 🤖 AI and API
+- In Configuration > AI and API, the blocks of services you do not use (no key yet) are collapsed to their title; click a title to open or close it. The ones with a key stay open. The same applies to Samba backup, lighting and air conditioning, syslog, and the widget's appearance and integration blocks: they stay folded until configured.
 - **Mistral AI** is now available next to Gemini and Claude in Configuration > AI and API (key, model, connection test, or the `MISTRAL_API_KEY` variable). It does the web search of wine sheets and deals through Mistral's built-in web search, with the sources it returns. Automatic mode picks the first service that has a key (Gemini, Claude, Mistral). Reading labels from photos still uses Claude only. Tested against a local fake server only, not with a real Mistral account.
 
 ### 💾 Backup

@@ -30,6 +30,7 @@
         $('#jeeTmin').value = j.tMin; $('#jeeTmax').value = j.tMax; $('#jeeHmin').value = j.hMin; $('#jeeHmax').value = j.hMax;
         $('#jeeLOn').value = j.lightOnId || ''; $('#jeeLOff').value = j.lightOffId || ''; $('#jeeLSt').value = j.lightStateId || ''; $('#haLight').value = j.lightEnt || ''; $('#lightAuto').value = j.lightAutoMin || 0;
         $('#jeeHOn').value = j.hvacOnId || ''; $('#jeeHOff').value = j.hvacOffId || ''; $('#jeeHSet').value = j.hvacSetId || ''; $('#jeeHSt').value = j.hvacStateId || ''; $('#haClim').value = j.hvacEnt || ''; $('#hvacMin').value = j.hvacMin; $('#hvacMax').value = j.hvacMax;
+        cfgFoldBy('#jeeLOn', j.lightOnId || j.lightEnt); cfgFoldBy('#jeeHOn', j.hvacOnId || j.hvacEnt || j.hvacSetId);
         $('#jeeOn').checked = !!j.enabled; $('#jeeEvery').value = j.intervalMin; $('#jeeTz').value = j.tz;
         $('#jeeMsg').textContent = j.points ? `${j.points} mesure(s) enregistrée(s).` + (j.error ? ' Dernière erreur : ' + j.error : '') : (j.error ? 'Dernière erreur : ' + j.error : '');
       } catch (e) { $('#jeeMsg').textContent = e.message; }
@@ -67,6 +68,7 @@
   const sysBody = () => ({ on: $('#sysOn').checked, host: $('#sysHost').value, port: $('#sysPort').value, proto: $('#sysProto').value, fmt: $('#sysFmt').value, level: $('#sysLevel').value, facility: $('#sysFac').value, app: $('#sysApp').value });
   const sysShow = (j, extra) => {
     const c = j.cfg, st = j.state || {}; $('#sysOn').checked = !!c.on; $('#sysHost').value = c.host || ''; $('#sysPort').value = c.port; $('#sysProto').value = c.proto; $('#sysFmt').value = c.fmt; $('#sysLevel').value = c.level; $('#sysFac').value = String(c.facility); $('#sysApp').value = c.app || '';
+    cfgFoldBy('#sysOn', c.on || c.host);
     const m = $('#sysMsg'); m.style.color = ''; m.textContent = extra || (c.on ? (st.ok === false ? 'Dernier envoi en échec : ' + st.err : st.sent ? `Actif : ${st.sent} message(s) envoyé(s) depuis le démarrage du serveur.` : 'Actif : en attente du prochain message de journal.') : 'Désactivé.');
     if (!extra && c.on && st.ok === false) m.style.color = 'var(--st-bad,#b3261e)';
   };
@@ -143,6 +145,7 @@
       const sec = await api('/api/security').catch(() => null); if (sec) window.secTok = sec.widgetToken || '';   // d'abord le jeton : sans lui, /api/widget répond 403 et rien ne se rechargeait
       const [s, w] = await Promise.all([api('/api/settings'), api('/api/widget' + (window.secTok ? '?t=' + encodeURIComponent(window.secTok) : ''))]), c = s.widget || {};
       wTokView();
+      for (const id of ['#wTheme', '#wCode', '#haCard']) cfgFoldBy(id, false);   // réglages avancés et codes d'intégration : repliés tant qu'on ne les ouvre pas
       wRacks = w.racks.map(r => ({ id: r.id, name: r.name }));
       $('#wView').value = c.view || 'both'; $('#wMode').value = c.mode || 'color'; $('#wTitle').value = c.title || ''; $('#wTotal').checked = c.showTotal !== false; $('#wColors').checked = c.showColors !== false; $('#wDrink').checked = c.showDrink !== false;
       $('#wSoon').checked = c.soon !== false; $('#wSoonMax').value = c.soonMax || 6; $('#wDetail').checked = c.detail !== false; $('#wBtnCarte').checked = c.btnCarte !== false; $('#wBtnApp').checked = c.btnApp !== false; $('#wBtnMode').checked = c.btnMode !== false; $('#wLogo').checked = c.logo === true;

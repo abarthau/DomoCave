@@ -22,6 +22,7 @@ Cette version ajoute la suggestion d'emplacement au rangement, une benne à verr
 - Clé conservée uniquement sur le serveur (`grapeminds.json`, jamais dans les sauvegardes, le journal ni les réponses de l'API), compteur mensuel de requêtes et limite réglable ; rien n'est envoyé sans clic, et seul le nom du vin est transmis. La période de garde est signalée « à vérifier ».
 
 ### 🤖 IA et API
+- Dans Configuration > IA et API, les blocs des services que vous n'utilisez pas (pas de clé) sont repliés sur leur titre ; un clic sur le titre les ouvre ou les ferme. Ceux qui ont une clé restent ouverts. Même principe pour la sauvegarde Samba, l'éclairage et la climatisation, le syslog, et les blocs apparence et intégration du widget : ils restent repliés tant qu'ils ne sont pas configurés.
 - **Mistral AI** est maintenant proposé à côté de Gemini et Claude dans Configuration > IA et API (clé, modèle, test de connexion, ou variable `MISTRAL_API_KEY`). Il fait la recherche web des fiches et des bonnes affaires avec la recherche web intégrée de Mistral, et reprend les sources qu'elle renvoie. Le mode automatique prend le premier service qui a une clé (Gemini, Claude, Mistral). La lecture d'étiquettes en photo reste réservée à Claude. Testé seulement contre un faux serveur local, pas avec un vrai compte Mistral.
 
 ### 💾 Sauvegarde

@@ -16,6 +16,7 @@
   }
   function show(c, force) {
     if (force || !dirty) fill(c);
+    if (window.cfgFoldBy) cfgFoldBy('#smbHost', c.host || c.auto);   // replié tant qu'aucun partage n'est configuré
     f('smbPass').placeholder = c.hasPass ? '(enregistré)' : ''; f('smbEnc').placeholder = c.hasEncPass ? '(enregistrée : copies chiffrées)' : '8 caractères minimum'; f('smbEncClear').hidden = !c.hasEncPass;
     f('smbClient').textContent = c.client ? 'Client Samba : installé (' + c.client + ').' : 'Client Samba (smbclient) : non installé sur le serveur.';
     f('smbInstall').hidden = !!c.client || !c.canInstall;

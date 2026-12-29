@@ -1183,3 +1183,11 @@ details.mnF>*:not(summary){margin-left:14px;margin-right:14px}details.mnF>*:last
 .suggl{list-style:none;margin:var(--sp-2) 0;padding:0;display:grid;gap:var(--sp-2)}
 .suggl li{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);padding:8px 10px;border-radius:var(--r-sm);background:var(--field);font-size:.9rem}
 .suggl .actions{margin:0;flex-shrink:0}
+
+#cfgDialog .fold>:is(legend,h4){cursor:pointer;user-select:none;border-radius:6px}
+#cfgDialog .fold>:is(legend,h4)::after{content:'\25BE';display:inline-block;margin-left:8px;transition:transform .15s}
+#cfgDialog .fold.collapsed>:is(legend,h4)::after{transform:rotate(-90deg)}
+#cfgDialog .fold>:is(legend,h4):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#cfgDialog .fold.collapsed{padding-bottom:6px}#cfgDialog .bkBox.fold.collapsed>h4{margin-bottom:0}
+#cfgDialog .fold.collapsed>:not(legend):not(h4){display:none}
+@media (prefers-reduced-motion:reduce){#cfgDialog .fold>:is(legend,h4)::after{transition:none}}
