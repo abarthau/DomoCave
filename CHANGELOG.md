@@ -1,10 +1,39 @@
+**English** · [Français](CHANGELOG.fr.md)
+
 # Changelog
 
 All notable changes to DomoCave are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### 📍 Storage
+- **Suggest a spot**: when adding a bottle (button in the form, also shown if you save without choosing) and on the wine sheet (bottle in a rack or not), DomoCave offers up to three free spots next to the closest bottles (same wine, appellation, region, colour). For several identical bottles it proposes neighbouring spots. "Show" highlights the spot in the cellar.
+
+### 🍾 Glass bin
+- The wine sheet of a drunk bottle now says clearly that it is in the glass bin (banner, no "Drink" or "Move" button) and offers "Put back in cellar". The table's "Not assigned to a rack" filter never lists bin bottles, and the "Include the glass bin" box is cleared again when filters are reset.
+
+### 🔎 Adding and describing wines
+- Optional **Grapeminds** wine database (free key at grapeminds.eu, 250 requests per month on the free plan): a "Grapeminds" button in "Online information" of the wine sheet searches the name you typed and fills the empty fields (producer, region, country, grapes, pairings, tasting notes, drinking window). Fields you already filled are kept unless you choose to replace them, field by field.
+- Key stored on the server only (`grapeminds.json`, never in backups, the log or API answers), monthly request counter and adjustable limit, nothing is sent without a click, and only the wine name is transmitted. The drinking window is flagged to be checked.
+
+### 🔒 Security
+- Login attempts: from the 5th wrong password the address is blocked for 30 seconds, and the delay doubles with each new failure (15 minutes at most). A distributed attack slows every attempt down without locking the owner out.
+- Stricter Content-Security-Policy: scripts no longer allow `'unsafe-inline'` or `'unsafe-eval'`; the scripts embedded in the pages are allowed by SHA-256 fingerprint, and inline event handlers were removed.
+- Fonts (Manrope, Fraunces) and the label-reading engine (Tesseract.js 5.1.1 with French and English data) are now bundled in `public/vendor/` instead of being loaded from Google Fonts and jsDelivr: no external request any more to display the pages or read a label, and the policy no longer allows any external host. Licences are in `public/vendor/LICENSES.txt`. This adds about 25 MB to the package.
+- New `REQUIRE_PASSWORD=1` option: other machines are refused until a password exists. `Strict-Transport-Security` is sent when HTTPS is detected.
+- Releases now come with SHA-256 checksums and a build provenance attestation, and the Docker image is scanned weekly with Trivy.
+- New automated tests check that no password, API key or token leaks through the API or the log.
+
+### ⚙️ Interface
+- The footer now shows the version number, and the Configuration menu "AI" is renamed "AI and API".
+
+### 📚 Documentation and project
+- Security self-assessment against the principles of ANSSI and CNIL guidance (passwords, sessions, TLS, hygiene), with the known gaps listed: see `SECURITY.md` and the wiki page "Security". It is not an ANSSI certification.
+- Documentation, READMEs and wiki are now available in both English and French, with a language link at the top of each page.
+
 ## [0.2.0] - 🍷 DomoCave v0.2.0
 
-I am happy to announce DomoCave version 0.2.0. Please make sure you take a full backup before upgrading!
+I am happy to announce DomoCave version 0.2.0, the first release published on GitHub with a Windows installer, a Docker image and the documentation. Please make sure you take a full backup before upgrading!
 
 Questions, ideas or feedback? Join the discussion [on GitHub](https://github.com/abarthau/domocave/discussions), or open an [issue](https://github.com/abarthau/domocave/issues) if you found a bug.
 
@@ -31,7 +60,7 @@ Questions, ideas or feedback? Join the discussion [on GitHub](https://github.com
 
 ## [0.1.0] - Initial version
 
-First published/tagged version of DomoCave on GitHu,b with a Docker image, aWindows installer and the documentation.
+First tagged version of DomoCave. It was built for one private cellar, then shared for free.
 
 ### 🍾 Cellar
 - Racks drawn on screen (stackable), bottles placed in slots, fill level, value, colours, vintages, grapes, maturity.

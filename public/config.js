@@ -19,7 +19,7 @@
         $('#cfgBackups').innerHTML = b.files.length ? `<p>Sauvegardes présentes sur le serveur (${b.total}) :</p>` + b.files.slice(0, 8).map(f => `<div><a href="/api/backups/${encodeURIComponent(f.name)}" download>${esc(f.name.replace(/^(?:cavino|ma-cave)-|\.json$/g, ''))}</a> <small>${fmtSize(f.size)}</small></div>`).join('') + `<p><small>Dossier : ${esc(b.dir)}</small></p>` : '<p>Aucune sauvegarde sur le serveur pour le moment.</p>';
       } catch (e) { $('#cfgBackups').textContent = 'Lecture impossible : ' + e.message; }
     },
-    ai() { window.aiLoad && window.aiLoad(); },
+    ai() { window.aiLoad && window.aiLoad(); window.gmLoad && window.gmLoad(); },
     async clim() {
       try {
         const j = await api('/api/jeedom');

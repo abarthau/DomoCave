@@ -1,69 +1,72 @@
-# Installation de DomoCave
+**English** · [Français](INSTALL.fr.md)
 
-Dans tous les cas, ouvrez ensuite l'adresse indiquée, puis **Configuration > Profil et sécurité** pour définir un mot de passe (recommandé dès que l'appli est joignable depuis votre réseau).
+# Installing DomoCave
 
-## 1. Windows (installateur)
+In every case, open the address shown, then **Configuration > Profile and security** to set a password (recommended as soon as the app is reachable from your network).
 
-1. Téléchargez `DomoCave-Setup-x.y.z.exe` dans les Releases GitHub.
-2. Lancez-le. Options : icône sur le Bureau, démarrage automatique avec Windows, et (droits administrateur) autorisation du pare-feu pour le réseau local.
-3. DomoCave s'ouvre dans votre navigateur sur http://localhost:3000.
-4. Vos données sont dans `%APPDATA%\DomoCave` (`data.json`, sauvegardes, journaux). La désinstallation ne les supprime pas.
-5. Menu Démarrer : « DomoCave », « Arrêter DomoCave », « Dossier des données ».
+## 1. Windows (installer)
 
-Pour que des téléphones ou des invités ouvrent la carte des vins, ils doivent être sur le même réseau ; ouvrez `http://<adresse IP du PC>:3000`. Pour changer de port : variable d'environnement utilisateur `DOMOCAVE_PORT`.
+1. Download `DomoCave-Setup-x.y.z.exe` from the GitHub Releases.
+2. Run it. Options: desktop icon, start automatically with Windows, and (with administrator rights) a firewall rule for the local network.
+3. DomoCave opens in your browser at http://localhost:3000.
+4. Your data is in `%APPDATA%\DomoCave` (`data.json`, backups, logs). Uninstalling does not delete it.
+5. Start menu: "DomoCave", "Stop DomoCave", "Data folder".
 
-Windows peut afficher « Windows a protégé votre ordinateur » au premier lancement de l'installateur : le programme n'est pas signé. Choisissez « Informations complémentaires » puis « Exécuter quand même ».
+For phones or guests to open the wine list, they must be on the same network: open `http://<IP address of the PC>:3000`. To change the port, set the user environment variable `DOMOCAVE_PORT`.
 
-### Version portable
-Décompressez le ZIP où vous voulez (clé USB, dossier), lancez `DomoCave.vbs`. Les données sont dans le sous-dossier `data`.
+Windows may show "Windows protected your PC" the first time you run the installer: the program is not signed. Choose "More info", then "Run anyway".
+
+### Portable version
+Unzip the ZIP wherever you like (USB stick, folder) and run `DomoCave.vbs`. Data is stored in the `data` subfolder.
 
 ## 2. Docker / Docker Compose
 
 ```
 docker compose up -d
 ```
-Si l image n est pas encore publiée, construisez-la : `docker compose up -d --build`.
-Ouvrez http://adresse-de-la-machine:3000. Les données sont dans le volume `domocave-data`.
+If the image is not yet published, build it: `docker compose up -d --build`.
+Open http://machine-address:3000. Data is stored in the `domocave-data` volume.
 
-Image multi-architecture (amd64, arm64 : PC, serveur, Raspberry Pi) : `ghcr.io/abarthau/domocave:latest`.
+Multi-architecture image (amd64, arm64: PC, server, Raspberry Pi): `ghcr.io/abarthau/domocave:latest`.
 
 ## 3. Portainer
 
-Aucun dossier à créer ni fichier à copier : Portainer télécharge l'image tout seul et crée le stockage des données.
+No folder to create and no file to copy: Portainer downloads the image by itself and creates the data storage.
 
-1. Dans Portainer : **Stacks > Add stack**. Donnez un nom, par exemple `domocave`.
-2. Choisissez **Web editor** et collez le contenu de [`docker/portainer-stack.yml`](../docker/portainer-stack.yml).
-3. Facultatif : dans **Environment variables**, ajoutez `CAVE_PASSWORD` (mot de passe initial), `GEMINI_API_KEY` ou `ANTHROPIC_API_KEY`. Vous pouvez aussi définir le mot de passe plus tard dans l'appli.
-4. Cliquez sur **Deploy the stack**, puis ouvrez `http://adresse-du-serveur:3000`.
+1. In Portainer: **Stacks > Add stack**. Give it a name, for example `domocave`.
+2. Choose **Web editor** and paste the content of [`docker/portainer-stack.yml`](../docker/portainer-stack.yml).
+3. Optional: in **Environment variables**, add `CAVE_PASSWORD` (initial password), `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`. You can also set the password later in the app.
+4. Click **Deploy the stack**, then open `http://server-address:3000`.
 
-**Le dossier `data` n'est pas obligatoire.** Par défaut, vos données sont dans un *volume Docker* nommé `domocave-data` (visible dans Portainer, menu **Volumes**). Elles survivent aux mises à jour et aux redémarrages. Pensez à les sauvegarder (Configuration > Données, ou sauvegarde du volume).
+**The `data` folder is not required.** By default your data lives in a named *Docker volume* called `domocave-data` (visible in Portainer, **Volumes** menu). It survives updates and restarts. Remember to back it up (Configuration > Data, or a backup of the volume).
 
-**Si vous préférez un dossier visible** (Synology, Unraid...) : remplacez la ligne `domocave-data:/data` par `/volume1/docker/domocave/data:/data`, créez ce dossier et donnez-lui les droits d'écriture à l'utilisateur 1000 (l'image n'est pas exécutée en root). Pour reprendre une cave existante, copiez-y `data.json` et les autres fichiers de données avant de démarrer.
+**If you prefer a visible folder** (Synology, Unraid...): replace the line `domocave-data:/data` with `/volume1/docker/domocave/data:/data`, create that folder and give user 1000 write access to it (the image does not run as root). To reuse an existing cellar, copy `data.json` and the other data files into it before starting.
 
-**Port déjà pris ?** Changez le nombre de gauche : `"3010:3000"`.
+**Port already in use?** Change the left-hand number: `"3010:3000"`.
 
-**Mettre à jour** : ouvrez la pile, cliquez sur **Update the stack** avec l'option **Re-pull image** activée.
+**Updating**: open the stack, click **Update the stack** with **Re-pull image** enabled.
 
-**Erreur « unauthorized » au téléchargement** : l'image n'est pas encore publique. Elle doit l'être sur GitHub (profil > Packages > `domocave` > Package settings > Public).
+**"unauthorized" error when pulling**: the image is not public yet. It must be made public on GitHub (profile > Packages > `domocave` > Package settings > Public).
 
-## 4. Variante « dossier monté »
+## 4. "Mounted folder" variant
 
-`docker/docker-compose.mounted.yml` utilise l'image officielle Node et monte le dossier de l'application. Les mises à jour se font par simple copie des fichiers (`server.js`, `package.json`, `public/`) dans le dossier monté, puis redémarrage du conteneur si `server.js` a changé.
+`docker/docker-compose.mounted.yml` uses the official Node image and mounts the application folder. Updates are done by simply copying the files (`server.js`, `package.json`, `public/`) into the mounted folder, then restarting the container if `server.js` changed.
 
-## 5. Node.js seul
+## 5. Node.js alone
 
 ```
 node server.js
 ```
-Variables : `PORT` (3000), `HOST` (0.0.0.0), `DATA_DIR` (dossier des données), `CAVE_PASSWORD`.
+Variables: `PORT` (3000), `HOST` (0.0.0.0), `DATA_DIR` (data folder), `CAVE_PASSWORD`.
 
-Par défaut, les données sont dans le sous-dossier `data/` (créé au premier lancement). Une ancienne installation dont `data.json` est à côté de `server.js` continue de fonctionner sans changement ; pour passer au dossier `data/`, déplacez-y `data.json` et les autres fichiers de données (`auth.json`, `settings.json`, `sauvegardes/`…).
+By default data is stored in the `data/` subfolder (created on first launch). An older installation whose `data.json` sits next to `server.js` keeps working unchanged; to move to the `data/` folder, move `data.json` and the other data files (`auth.json`, `settings.json`, `sauvegardes/`…) into it.
 
-## HTTPS et caméra
+## HTTPS and camera
 
-Les navigateurs n'autorisent la caméra qu'en HTTPS (ou sur localhost). Sur téléphone, utilisez « Analyser une photo » ou placez DomoCave derrière un proxy HTTPS (voir `docs/LISEZMOI.txt`).
+Browsers only allow the camera over HTTPS (or on localhost). On a phone, use "Analyse a photo" or put DomoCave behind an HTTPS proxy (see `docs/LISEZMOI.txt`, in French, or the wiki page "HTTPS and camera").
 
-## Mettre à jour
+## Updating
 
-- Windows : relancez le nouvel installateur par-dessus l'ancien (les données sont conservées).
-- Docker : `docker compose pull && docker compose up -d`.
+- Windows: run the new installer over the old one (data is kept).
+- Docker: `docker compose pull && docker compose up -d`.
+- In the app: **Configuration > Version and files > Check for updates**.

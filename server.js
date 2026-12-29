@@ -7,6 +7,7 @@ if (typeof fetch !== 'function') {
 }
 const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '127.0.0.1';          // 127.0.0.1 = ce PC seulement ; 0.0.0.0 = tout le réseau local
+const REQUIRE_PW = process.env.REQUIRE_PASSWORD === '1';   // exige un mot de passe : sans lui, seul ce PC (127.0.0.1) peut utiliser l'appli
 const PASSWORD = process.env.CAVE_PASSWORD || '';      // facultatif : protège l'appli par un mot de passe
 // Dossier des données : DATA_DIR s'il est défini (Docker : volume /data) ; sinon ./data, sauf pour une ancienne installation
 // dont data.json est encore à côté de server.js (elle continue de fonctionner telle quelle).
@@ -387,6 +388,59 @@ const claudeKey = () => AI.claudeKey || process.env.ANTHROPIC_API_KEY || '';
 const geminiModel = () => AI.geminiModel || process.env.GEMINI_MODEL || 'gemini-flash-latest';
 const claudeModel = () => AI.claudeModel || process.env.CLAUDE_MODEL || 'claude-sonnet-5-5';
 
+/* ---------- Grapeminds (base de vins, facultatif) : clé dans grapeminds.json (0600, hors sauvegardes) ; variables d'environnement en repli.
+   Aucune requête sans clic de l'utilisateur ; compteur mensuel local pour ne pas épuiser l'offre gratuite (250 requêtes/mois) ---------- */
+const GM_FILE = path.join(DATA_DIR, 'grapeminds.json');
+let GM = { key: '', limit: 250, month: '', used: 0 };
+try { Object.assign(GM, JSON.parse(fs.readFileSync(GM_FILE, 'utf8'))); } catch {}
+const saveGM = () => writeAtomic(GM_FILE, GM, 0o600);
+const gmKey = () => GM.key || process.env.GRAPEMINDS_API_KEY || '';
+const gmBase = () => (process.env.GRAPEMINDS_URL || 'https://api.grapeminds.eu/public/v1').replace(/\/+$/, '');
+const gmMonth = () => new Date().toISOString().slice(0, 7);
+const gmUsed = () => GM.month === gmMonth() ? GM.used : 0;
+const GM_CACHE = new Map();
+const gmErr = (msg, status, extra) => Object.assign(new Error(msg), { status, ...extra });
+async function gmGet(pth, lang, fresh) {
+  const ck = pth + '|' + lang, hit = GM_CACHE.get(ck);
+  if (!fresh && hit && hit.t > Date.now() - 864e5) return hit.v;
+  if (!gmKey()) throw gmErr('Aucune clé Grapeminds : ajoutez-la dans Configuration > IA et API.', 400);
+  if (gmUsed() >= GM.limit) throw gmErr(`Limite mensuelle atteinte (${GM.limit} requêtes). Vous pouvez la modifier dans Configuration > IA et API si votre forfait le permet.`, 429);
+  if (GM.month !== gmMonth()) { GM.month = gmMonth(); GM.used = 0; }
+  GM.used++; saveGM();
+  let r;
+  try { r = await fetch(gmBase() + pth, { headers: { Authorization: 'Bearer ' + gmKey(), Accept: 'application/json', 'Accept-Language': lang || 'fr', 'User-Agent': 'DomoCave/' + APP_VERSION }, signal: AbortSignal.timeout(10000) }); }
+  catch (e) { throw gmErr('Grapeminds injoignable : ' + (e.cause?.code || e.message), 502); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 404 && j && j.generating) throw gmErr('Grapeminds prépare cette fiche : réessayez dans une trentaine de secondes.', 404, { generating: true });
+  if (r.status === 404) throw gmErr('Introuvable chez Grapeminds.', 404);
+  if (r.status === 401 || r.status === 403) throw gmErr('Clé Grapeminds refusée (vérifiez-la dans Configuration > IA et API).', 502);
+  if (r.status === 429) throw gmErr('Grapeminds limite les requêtes (HTTP 429) : réessayez plus tard.', 502);
+  if (!r.ok) throw gmErr('Grapeminds : HTTP ' + r.status, 502);
+  GM_CACHE.set(ck, { t: Date.now(), v: j }); if (GM_CACHE.size > 300) GM_CACHE.delete(GM_CACHE.keys().next().value);
+  return j;
+}
+const gmColor = c => { c = String(c || '').toLowerCase(); return /ros[eé]|pink/.test(c) ? 'rosé' : /spark|p[ée]till|effervesc|sekt|schaum/.test(c) ? 'pétillant' : /red|rouge|rot\b|tinto/.test(c) ? 'rouge' : /white|blanc|wei[sß]|blanco/.test(c) ? 'blanc' : ''; };
+const gmTxt = o => o && typeof o === 'object' ? String(o.text || '').trim() : String(o || '').trim();
+const gmCountry = c => { c = String(c || '').trim(); if (/^[A-Za-z]{2}$/.test(c)) { try { return new Intl.DisplayNames(['fr'], { type: 'region' }).of(c.toUpperCase()) || c; } catch {} } return c; };
+function gmFields(w, dp, vintage) {   // correspondance prudente : on ne remplit que ce que la réponse contient réellement
+  const o = {}, hints = [], str = (v, n) => String(v || '').trim().slice(0, n);
+  const prod = w.producer && (w.producer.display_name || w.producer.name) || w.producer_display_name || w.producer_name;
+  if (prod) o.producer = str(prod, 120);
+  if (w.region && w.region.name) o.region = str(w.region.name, 120);
+  if (w.region && w.region.country) o.country = str(gmCountry(w.region.country), 60);
+  if (Array.isArray(w.grapes) && w.grapes.length) o.grape = w.grapes.map(g => str(g && g.name, 60)).filter(Boolean).join(', ').slice(0, 200);
+  const col = gmColor(w.color || w.type); if (col) o.color = col;
+  const pr = gmTxt(w.pairing); if (pr) o.pairings = str(pr, 600);
+  const ta = gmTxt(w.tasting_notes); if (ta) o.tasting = str(ta, 900);
+  if (dp && dp.from != null && dp.to != null) {
+    let a = +dp.from, b = +dp.to; const v = parseInt(vintage, 10);
+    if (a >= 1900 && b >= 1900) o.window = a + '–' + b;
+    else if (v >= 1900 && a >= 0 && b >= a && b < 200) { o.window = (v + a) + '–' + (v + b); hints.push('Période de garde calculée à partir du millésime (de ' + a + ' à ' + b + ' ans) : à vérifier.'); }
+    else hints.push('Période de garde fournie en années après le millésime (' + a + ' à ' + b + ' ans) : renseignez le millésime pour la calculer.');
+  }
+  return { fields: o, hints };
+}
+
 /* ---------- Helpers API ---------- */
 const FIELDS = ['barcode', 'name', 'producer', 'vintage', 'color', 'region', 'appellation', 'grape', 'country', 'volume', 'image', 'notes', 'price', 'priceMin', 'priceMax', 'rating', 'pairings', 'tasting', 'window', 'temp', 'aeration', 'infoSources', 'alcohol'];
 const readBody = req => new Promise((ok, ko) => {
@@ -695,7 +749,7 @@ async function checkUpdate(force) {
 }
 // fichiers surveillés pour le bandeau « mise à jour disponible » : server.js + tout le dossier public (détecté à chaque appel, donc les nouveaux fichiers sont inclus sans rien lister)
 const watchedFiles = () => { const out = ['server.js']; try { for (const f of fs.readdirSync(path.join(__dirname, 'public'))) if (/\.(js|css|html|svg)$/i.test(f)) out.push('public/' + f); } catch {} return out; };
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.gz': 'application/gzip', '.txt': 'text/plain; charset=utf-8' };
 
 /* ---------- Sauvegarde sur un partage Samba (SMB) : s'appuie sur « smbclient » (paquet samba-client), sans dépendance Node ---------- */
 const SMB_FILE = path.join(DATA_DIR, 'smb.json');
@@ -863,6 +917,24 @@ function issueSession(req, res, remember) {
 const userOk = u => !PROF.user || String(u || '').trim().toLowerCase() === PROF.user.toLowerCase();
 const PICKRATE = new Map();   // ip -> horodatages des sélections invités (limite de fréquence)
 const FAILS = new Map();   // ip -> { n: échecs, t: dernier échec }
+/* Limitation des tentatives de connexion : à partir de la 5e erreur, l'adresse est bloquée pendant un temps qui double à chaque nouvel échec
+   (30 s, 1 min, 2 min… jusqu'à 15 min). Le compteur repart à zéro après 1 h sans erreur ou après une connexion réussie. */
+const GFAILS = [];   // horodatages de tous les échecs (toutes adresses) : ralentit les attaques réparties sans jamais bloquer le propriétaire
+const failWait = ip => {
+  const f = FAILS.get(ip); if (!f) return 0;
+  if (Date.now() - f.t > 3600e3) { FAILS.delete(ip); return 0; }
+  if (f.n < 5) return 0;
+  return Math.max(0, Math.ceil((f.t + Math.min(30 * 2 ** (f.n - 5), 900) * 1000 - Date.now()) / 1000));
+};
+const failAdd = ip => {
+  const now = Date.now(), f = FAILS.get(ip), n = f && now - f.t <= 3600e3 ? f.n + 1 : 1;
+  if (FAILS.size > 2000) for (const [k, v] of FAILS) if (now - v.t > 3600e3) FAILS.delete(k);
+  FAILS.set(ip, { n, t: now }); GFAILS.push(now); while (GFAILS.length && now - GFAILS[0] > 600e3) GFAILS.shift();
+  if (n === 5) secLog('warn', 'Trop de mots de passe erronés : blocage temporaire croissant', { ip });
+  return n;
+};
+const failDelay = () => { const now = Date.now(); while (GFAILS.length && now - GFAILS[0] > 600e3) GFAILS.shift(); return GFAILS.length > 30 ? 2000 : 0; };
+const waitMsg = () => 'Trop de tentatives : patientez avant de réessayer (le délai augmente à chaque nouvelle erreur).';
 const authOk = req => {
   if (!hasPassword()) return true;
   if (sessionOk(req)) return true;
@@ -873,12 +945,31 @@ const authOk = req => {
 };
 
 const secLog = (lv, msg, meta) => log(lv, '[sécurité] ' + msg, meta);
-const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https: http:; media-src 'self' blob:; connect-src 'self' https://cdn.jsdelivr.net https://tessdata.projectnaptha.com; worker-src 'self' blob: https://cdn.jsdelivr.net; object-src 'none'; base-uri 'self'; form-action 'self'";
+/* CSP : plus de 'unsafe-inline' ni de 'unsafe-eval' pour les scripts. Les petits scripts intégrés aux pages HTML sont autorisés un par un
+   par leur empreinte SHA-256 (calculée ici à partir des fichiers : toute autre injection de script est refusée par le navigateur). */
+const CSP_BASE = (scripts) => "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'" + scripts + "; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https: http:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'";
+const HASH_CACHE = new Map();   // fichier html -> { m: date de modification, h: [empreintes] }
+function inlineScriptHashes() {
+  const out = new Set();
+  let files = []; try { files = fs.readdirSync(PUB).filter(f => f.endsWith('.html')); } catch {}
+  for (const f of files) {
+    try {
+      const fp = path.join(PUB, f), m = fs.statSync(fp).mtimeMs; let c = HASH_CACHE.get(f);
+      if (!c || c.m !== m) {
+        const h = []; for (const x of fs.readFileSync(fp, 'utf8').matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/gi)) if (!/type=["']application\/ld\+json/i.test(x[1]) && x[2].trim()) h.push("'sha256-" + crypto.createHash('sha256').update(x[2]).digest('base64') + "'");
+        c = { m, h }; HASH_CACHE.set(f, c);
+      }
+      for (const h of c.h) out.add(h);
+    } catch {}
+  }
+  return out.size ? ' ' + [...out].join(' ') : '';
+}
 http.createServer(async (req, res) => {
   const p = new URL(req.url, 'http://x').pathname;
   const framable = p === '/widget.html' || p === '/api/widget';   // le widget est fait pour être intégré (Jeedom, Home Assistant) ; tout le reste refuse de s'afficher dans le cadre d'un autre site
   res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=()');
-  res.setHeader('Content-Security-Policy', CSP + (framable ? '' : "; frame-ancestors 'self'")); if (!framable) res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Content-Security-Policy', CSP_BASE(/\.html$|^\/$/.test(p) ? inlineScriptHashes() : '') + (framable ? '' : "; frame-ancestors 'self'")); if (!framable) res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=15552000');   // HTTPS (direct ou via votre proxy) : le navigateur n'essaiera plus le HTTP simple
   if (p === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }   // sans mot de passe : pour la surveillance Docker
   // page « carte des vins » pour les invités (QR code) : accessible sans mot de passe, en lecture seule, sans prix. Tout le reste reste protégé.
   const MENU_OPTS = ['producer', 'vintage', 'region', 'grape', 'volume', 'notes', 'pairings', 'qty', 'count', 'price', 'guestpick', 'guestlink', 'guesttaste', 'guestself', 'stTotal', 'stColor', 'stMat', 'stVintage', 'stRegion', 'stAppell', 'stGrape', 'stCountry'], MENU_SHOW = ['web', 'pick', 'accord', 'search', 'chips', 'sheet', 'tasting', 'rating', 'score', 'window', 'image', 'fmap', 'listwait', 'listpast', 'gMat', 'gTemp', 'gMap', 'gScore', 'gPair', 'aide', 'swipe', 'filtres', 'surprise', 'compare'];
@@ -979,17 +1070,18 @@ http.createServer(async (req, res) => {
       opts: { producer: 1, vintage: 1, region: 1, grape: 0, volume: 0, notes: 0, pairings: 1, qty: 0, count: 0, price: 0, guestpick: 0, guestlink: 1, guesttaste: 1, guestself: 1, stTotal: 0, stColor: 0, stMat: 0, stVintage: 0, stRegion: 0, stAppell: 0, stGrape: 0, stCountry: 0, ...(m.opts || {}) }, show, hide: m.hide || {} };
   };
   const GUEST = new Set(['/carte_des_vins.html', '/api/menu', '/api/menu/mine', '/api/menu/for', '/api/menu/me', '/login.html', '/api/login/info', '/widget.html', '/api/widget', '/pairing.js', '/accord.js', '/carte-france.js', '/skins.css', '/logo.svg', '/favicon.ico', '/carte-plus.js', '/i18n.js', '/lang/en.js', '/manifest.webmanifest', '/sw.js', '/icon-192.png', '/icon-512.png']);
-  const guest = ((req.method === 'GET' || req.method === 'HEAD') && GUEST.has(p)) || (req.method === 'POST' && (p === '/api/menu/pick' || p === '/api/menu/me' || p === '/api/login'));   // seule écriture ouverte aux invités : sélectionner un vin de la carte
+  const guest = ((req.method === 'GET' || req.method === 'HEAD') && (GUEST.has(p) || /^\/vendor\/(fonts\.css|fonts\/[\w.-]+\.woff2)$/.test(p)))   /* polices embarquées : nécessaires à la page de connexion et à la carte des invités */ || (req.method === 'POST' && (p === '/api/menu/pick' || p === '/api/menu/me' || p === '/api/login'));   // seule écriture ouverte aux invités : sélectionner un vin de la carte
   const cip = (req.socket.remoteAddress || '').replace('::ffff:', '');
   if (!guest && req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin) {   // protection CSRF : une autre page web ne peut pas agir sur la cave avec vos identifiants
     let same = false; try { same = new URL(req.headers.origin).host === req.headers.host; } catch {}
     if (!same) { secLog('warn', `Requête refusée (origine ${req.headers.origin}) : ${req.method} ${p}`, { ip: cip }); res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Origine non autorisée' })); }
   }
-  const fl = FAILS.get(cip);
-  if (!guest && hasPassword() && fl && fl.n >= 10 && Date.now() - fl.t < 60000) { res.writeHead(429, { 'Retry-After': '60', 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Trop de tentatives : réessayez dans une minute'); }
+  if (REQUIRE_PW && !hasPassword() && p !== '/healthz' && !/^(127\.|::1$)/.test(cip)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('DomoCave exige un mot de passe (REQUIRE_PASSWORD=1) : définissez-le depuis le PC qui héberge l\'appli (Configuration > Profil et sécurité) ou avec CAVE_PASSWORD.'); }
+  const fw = !guest && hasPassword() ? failWait(cip) : 0;
+  if (fw) { res.writeHead(429, { 'Retry-After': String(fw), 'Content-Type': 'text/plain; charset=utf-8' }); return res.end(waitMsg()); }
   if (!guest && !authOk(req)) {
     const presented = !!req.headers.authorization;   // seuls les identifiants réellement présentés et refusés comptent comme échec
-    if (presented) { const f = FAILS.get(cip); FAILS.set(cip, f && Date.now() - f.t < 60000 ? { n: f.n + 1, t: Date.now() } : { n: 1, t: Date.now() }); if ((FAILS.get(cip).n) === 10) log('warn', 'Trop de mots de passe erronés : blocage 1 minute', { ip: cip }); await new Promise(r => setTimeout(r, 400)); }
+    if (presented) { failAdd(cip); await new Promise(r => setTimeout(r, 400 + failDelay())); }
     if (req.method === 'GET' && !p.startsWith('/api/') && /text\/html/.test(req.headers.accept || '')) { res.writeHead(302, { Location: '/login.html?next=' + encodeURIComponent(req.url.slice(0, 200)) }); return res.end(); }
     const hd = { 'Content-Type': 'text/plain; charset=utf-8' }; if (!/Mozilla/i.test(req.headers['user-agent'] || '')) hd['WWW-Authenticate'] = 'Basic realm="DomoCave", charset="UTF-8"';   // les navigateurs passent par la page de connexion, pas par la boîte native
     res.writeHead(401, hd); return res.end('Mot de passe requis');
@@ -1059,6 +1151,40 @@ http.createServer(async (req, res) => {
         return send(200, await caveControlView());
       }
       if (p === '/api/climate' && req.method === 'GET') return send(200, climateView(Math.min(365, Math.max(1, +new URL(req.url, 'http://x').searchParams.get('days') || 7))));
+      if (p === '/api/grapeminds' && req.method === 'GET') return send(200, { hasKey: !!gmKey(), source: GM.key ? 'app' : process.env.GRAPEMINDS_API_KEY ? 'env' : '', used: gmUsed(), limit: GM.limit, month: gmMonth() });
+      if (p === '/api/grapeminds' && req.method === 'POST') {
+        if (typeof body.key === 'string' && body.key.trim()) GM.key = body.key.trim().replace(/[^\x21-\x7e]/g, '').slice(0, 300);
+        if (body.clearKey) GM.key = '';
+        if (body.limit !== undefined) { const n = Math.round(+body.limit); if (n >= 1 && n <= 1000000) GM.limit = n; }
+        saveGM(); log('info', 'Configuration Grapeminds modifiée', { hasKey: !!gmKey(), limit: GM.limit });
+        return send(200, { ok: true, hasKey: !!gmKey(), used: gmUsed(), limit: GM.limit });
+      }
+      if (p === '/api/grapeminds/test' && req.method === 'POST') {
+        const t0 = Date.now();
+        try { await gmGet('/ping', 'en', true); log('info', `Test Grapeminds OK (${Date.now() - t0} ms)`); return send(200, { ok: true, ms: Date.now() - t0, used: gmUsed(), limit: GM.limit }); }
+        catch (e) { log('warn', 'Test Grapeminds échoué : ' + e.message); return send(e.status === 400 ? 400 : 502, { error: e.message }); }
+      }
+      if (p === '/api/grapeminds/search' && req.method === 'POST') {
+        const q = String(body.q || '').trim().replace(/\s+/g, ' ');
+        if (q.length < 3 || q.length > 255) return send(400, { error: 'Saisissez au moins 3 caractères.' });
+        try {
+          const j = await gmGet('/wines/search?q=' + encodeURIComponent(q) + '&limit=8', 'fr');
+          const results = (Array.isArray(j.data) ? j.data : []).slice(0, 8).map(x => ({ id: +x.id, name: String(x.display_name || '').slice(0, 160), producer: String(x.producer_display_name || x.producer_name || '').slice(0, 120), color: gmColor(x.color) })).filter(x => x.id > 0);
+          return send(200, { results, used: gmUsed(), limit: GM.limit });
+        } catch (e) { return send(e.status >= 400 && e.status < 500 && e.status !== 404 ? e.status : 502, { error: e.message }); }
+      }
+      if (p === '/api/grapeminds/wine' && req.method === 'POST') {
+        const id = Math.round(+body.id); if (!(id > 0 && id < 1e12)) return send(400, { error: 'Identifiant invalide.' });
+        try {
+          const w = await gmGet('/wines/' + id, 'fr'), wj = w && w.data && !Array.isArray(w.data) ? w.data : w;
+          let dp = null, hints = [];
+          try { const d = await gmGet('/drinking-periods/' + id + '?lang=fr', 'fr'); dp = d && d.data && !Array.isArray(d.data) ? d.data : d; }
+          catch (e) { hints.push(e.generating ? 'Période de garde en cours de préparation chez Grapeminds : relancez dans une trentaine de secondes.' : /Limite mensuelle/.test(e.message) ? e.message : 'Période de garde indisponible.'); }
+          const r = gmFields(wj, dp, body.vintage); hints.push(...r.hints);
+          log('info', `Grapeminds : fiche ${id} (${Object.keys(r.fields).length} champs)`);
+          return send(200, { ...r.fields, hints, name: String(wj.display_name || '').slice(0, 160), sources: [{ title: 'Grapeminds (base de vins)', url: 'https://grapeminds.eu/' }], used: gmUsed(), limit: GM.limit });
+        } catch (e) { return send(e.status >= 400 && e.status < 500 && e.status !== 404 ? e.status : e.status === 404 ? 404 : 502, { error: e.message, generating: !!e.generating }); }
+      }
       if (p === '/api/ai' && req.method === 'GET') {
         const src = (a, e) => a ? 'app' : e ? 'env' : '';
         return send(200, { provider: AI.provider, effective: researchProvider(), assistant: AI.assistant, geminiWeb: AI.geminiWeb, copilotWeb: AI.copilotWeb,
@@ -1183,10 +1309,10 @@ http.createServer(async (req, res) => {
         if (!same) return send(403, { error: 'Origine non autorisée' });
         if (!hasPassword()) return send(200, { ok: true });
         if (SET.sec.httpsOnly && !isHttps(req) && !/^(127\.|::1$)/.test(cip)) return send(403, { error: 'La connexion exige HTTPS (réglage Configuration > Profil et sécurité). Utilisez l\'adresse https:// de la cave.' });
-        const f = FAILS.get(cip); if (f && f.n >= 10 && Date.now() - f.t < 60000) return send(429, { error: 'Trop de tentatives : réessayez dans une minute.' });
+        const fw = failWait(cip); if (fw) { res.setHeader('Retry-After', String(fw)); return send(429, { error: waitMsg() }); }
         if (!(userOk(body.user) && verify(String(body.password ?? '')))) {
-          FAILS.set(cip, f && Date.now() - f.t < 60000 ? { n: f.n + 1, t: Date.now() } : { n: 1, t: Date.now() }); if (FAILS.get(cip).n === 10) secLog('warn', 'Trop de connexions refusées : blocage 1 minute', { ip: cip });
-          await new Promise(r => setTimeout(r, 600)); secLog('warn', 'Connexion refusée', { ip: cip, navigateur: String(req.headers['user-agent'] || '').slice(0, 80) }); return send(403, { error: PROF.user ? 'Identifiant ou mot de passe incorrect.' : 'Mot de passe incorrect.' });
+          failAdd(cip);
+          await new Promise(r => setTimeout(r, 600 + failDelay())); secLog('warn', 'Connexion refusée', { ip: cip, navigateur: String(req.headers['user-agent'] || '').slice(0, 80) }); return send(403, { error: PROF.user ? 'Identifiant ou mot de passe incorrect.' : 'Mot de passe incorrect.' });
         }
         FAILS.delete(cip); issueSession(req, res, !!body.remember); secLog('info', 'Connexion réussie', { ip: cip, navigateur: String(req.headers['user-agent'] || '').slice(0, 80), durable: !!body.remember }); return send(200, { ok: true });
       }
@@ -1286,7 +1412,7 @@ http.createServer(async (req, res) => {
         const fixed = repairDb(); if (fixed) { r.nonAffectees = fixed; log('warn', `Restauration : ${fixed} bouteille(s) à l'emplacement invalide devenues non affectées`); }
         log('info', 'Restauration ' + JSON.stringify(r)); save(); return send(200, r);
       }
-      if (p === '/api/capabilities') return send(200, { vision: !!claudeKey(), research: researchProvider(), links: { gemini: AI.geminiWeb, copilot: AI.copilotWeb }, assistant: AI.assistant });
+      if (p === '/api/capabilities') return send(200, { vision: !!claudeKey(), grapeminds: !!gmKey(), research: researchProvider(), links: { gemini: AI.geminiWeb, copilot: AI.copilotWeb }, assistant: AI.assistant });
       if (p === '/api/barcode/search' && req.method === 'POST') return send(200, await barcodeSearch(body));
       if (p === '/api/label/search' && req.method === 'POST') return send(200, await labelSearch((Array.isArray(body.queries) ? body.queries : [body.query]).map(q => String(q || '').trim()).filter(Boolean)));
       if (p === '/api/wine/prompt' && req.method === 'POST') return send(200, { prompt: RESEARCH_PROMPT(body) });
@@ -1568,7 +1694,7 @@ http.createServer(async (req, res) => {
     // fichiers statiques
     const file = path.join(PUB, p === '/' ? 'index.html' : path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
     if (!(file === PUB || file.startsWith(PUB + path.sep)) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': p.startsWith('/vendor/') ? 'public, max-age=2592000' : 'no-cache' });   // composants embarqués (polices, lecteur d'étiquette) : mis en cache un mois
     fs.createReadStream(file).pipe(res);
   } catch (e) { log('error', `${req.method} ${p} : ${e && e.stack || e}`); send(500, { error: e.message }); }
 }).listen(PORT, HOST, () => {

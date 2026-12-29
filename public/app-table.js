@@ -55,7 +55,7 @@ function tableRows() {
   if (q) rows = rows.filter(b => (window.wineMatch ? window.wineMatch(b, query.trim()) : norm([b.name, b.producer, b.vintage, b.appellation, b.region, b.grape, b.color, b.country, b.alcohol, b.notes].join(' ')).includes(q)) || Pairing.match(b.pairings, query.trim()));
   if (idFilter) rows = rows.filter(b => idFilter.ids.has(b.id));
   if (onlyIncomplete) rows = rows.filter(b => b.status === 'in' && isIncomplete(b));
-  if (onlyUnplaced) rows = rows.filter(unplaced);
+  if (onlyUnplaced) rows = rows.filter(b => b.status === 'in' && unplaced(b));
   if (missingSel.size) { const ks = [...missingSel]; rows = rows.filter(b => b.status === 'in' && (missingAll ? ks.every(k => !String(b[k] ?? '').trim()) : ks.some(k => !String(b[k] ?? '').trim()))); }
   for (const c of shownCols()) {
     const f = filters[c.k]; if (!f) continue;
@@ -94,7 +94,7 @@ function renderTable() {
       <button type="button" class="btnlike" id="dupBtn" title="Repérer les vins saisis plusieurs fois sous des écritures différentes">Fusionner les doublons</button>
       <label class="inl"><input type="checkbox" id="onlyInc" ${onlyIncomplete ? 'checked' : ''}> Fiches incomplètes</label>
       <label class="inl"><input type="checkbox" id="onlyUn" ${onlyUnplaced ? 'checked' : ''}> Non affectées à un casier</label>
-      ${drunk ? `<label class="inl"><input type="checkbox" id="showDrunk" ${showDrunk ? 'checked' : ''}> Inclure la benne à verre</label>` : ''}
+      ${drunk ? `<label class="inl"><input type="checkbox" id="showDrunk" ${showDrunk ? 'checked' : ''}> Inclure la benne à verre (bouteilles bues ou supprimées)</label>` : ''}
       <span id="selbar" class="selbar" hidden><strong id="selN"></strong> <button type="button" id="selEdit" class="primary">Modifier la sélection</button> <button type="button" id="selMerge" class="btnlike" title="Harmoniser les fiches des lignes cochées pour les regrouper en un seul vin">Fusionner la sélection</button> <button type="button" id="selAssign" hidden>Affecter à un casier</button> <button type="button" id="selSame">Sélectionner les identiques</button> <button type="button" id="selDrink" title="Retirer de la cave les bouteilles cochées en les déclarant bues">Déclarer bue(s)</button> <button type="button" id="selDel" class="danger" title="Envoyer les bouteilles cochées dans la benne à verre">Supprimer la sélection</button> <button type="button" id="selClear">Désélectionner</button></span>
       <button id="fReset" hidden>Effacer les filtres</button>
       <button id="csv" style="margin-left:auto">Exporter en CSV</button></div>
@@ -212,8 +212,8 @@ $('#tableView').addEventListener('click', e => {
   else if (e.target.id === 'selDrink') drinkSelection();
   else if (e.target.id === 'selAssign') startAssign([...selected]);
   else if (e.target.closest('td.selc')) { /* la case gère la sélection */ }
-  else if (e.target.id === 'idfOff') { idFilter = null; renderTable(); }
-  else if (e.target.id === 'fReset') { filters = {}; onlyIncomplete = false; onlyUnplaced = false; missingSel.clear(); missingAll = false; idFilter = null; renderTable(); }
+  else if (e.target.id === 'idfOff') { idFilter = null; showDrunk = false; renderTable(); }
+  else if (e.target.id === 'fReset') { filters = {}; onlyIncomplete = false; onlyUnplaced = false; missingSel.clear(); missingAll = false; idFilter = null; showDrunk = false; renderTable(); }
   else if (e.target.id === 'missReset') { missingSel.clear(); $('#missMenu').querySelectorAll('[data-miss]').forEach(c => c.checked = false); refreshMiss(); }
   else if (e.target.id === 'colsReset') { colW = {}; saveColW(); visCols = new Set(COLS.filter(c => c.def).map(c => c.k)); saveCols(); renderTable(); }
   else if (e.target.closest('tr[data-g]')) { const k = e.target.closest('tr[data-g]').dataset.g; openGroups.has(k) ? openGroups.delete(k) : openGroups.add(k); renderBody(); const t = [...document.querySelectorAll('#tableView tr[data-g]')].find(x => x.dataset.g === k); if (t) t.focus(); }

@@ -5,6 +5,15 @@ data/
 logs/
 backups/
 sessions.json
+ai.json
+auth.json
+avatar.bin
+climate.json
+grapeminds.json
+jeedom.json
+profile.json
+settings.json
+smb.json
 import-*.json
 # Local
 node_modules/
@@ -19,3 +28,6 @@ Thumbs.db
 # Outil de test personnel (non publie)
 scripts/deploy-nas.bat
 scripts/deploy-nas.ps1
+
+# Dossier d attente des fichiers .github (voir scripts/sync-github.bat)
+_github/

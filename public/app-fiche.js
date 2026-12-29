@@ -15,23 +15,35 @@ function selectSlot(r, i, j) {
 function showBottle(b) {
   attach = null;
   target = null; hl = new Set([b.id]); render();
-  const un = unplaced(b), charts = window.ficheCharts ? window.ficheCharts(b) : '',
+  const gone = b.status && b.status !== 'in', un = unplaced(b), charts = window.ficheCharts ? window.ficheCharts(b) : '',
     seen = [], meta = [b.producer, b.appellation, b.region, b.grape, b.country].filter(Boolean).filter(v => { const k = String(v).toLowerCase().trim(); if (!k || seen.some(z => z === k || z.includes(k) || k.includes(z))) return false; seen.push(k); return true; });
   $('#panel').innerHTML = `<div class="fcol ${colorClass(b.color)}"><span class="fbot" aria-hidden="true"></span><b>${esc(b.color ? cap(b.color) : 'Couleur non renseignée')}</b>${b.volume ? `<span>${esc(b.volume)}</span>` : ''}</div>
     <h2 class="ftitle">${esc(b.name)} ${esc(b.vintage)}</h2>
     ${meta.length ? `<p class="muted fmeta">${meta.map(esc).join(' · ')}</p>` : ''}
-    <p class="floc ${un ? 'off' : ''}"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${un ? '<em>Non affectée à un casier</em>' : loc(b)}</p>
-    <div class="actions fact"><button class="primary" id="drink" title="Retirer cette bouteille de la cave (bue)">Boire</button><button id="edit">Modifier</button><button id="move">${un ? 'Ranger' : 'Déplacer'}</button>
-      <details class="more"><summary class="btnlike" aria-label="Autres actions">Plus ▾</summary><div class="morebox"><button id="dup">Dupliquer</button><button id="enrich">Compléter en ligne</button>${un ? '' : '<button id="unplace">Retirer du casier</button>'}<button id="remove" class="danger">Supprimer</button></div></details></div>
+    <p class="floc ${un ? 'off' : ''}"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>${gone ? '<em>Dans la benne à verre</em>' : un ? '<em>Non affectée à un casier</em>' : loc(b)}</p>
+    ${gone ? `<p class="binnote" role="status"><b>Cette bouteille n'est plus en cave.</b> <span>${b.status === 'drunk' ? 'Bouteille bue' : 'Fiche supprimée'}</span>${b.status === 'drunk' && b.drunkAt ? ' · ' + esc(new Date(b.drunkAt).toLocaleDateString(window.LOCALE || 'fr-FR')) : ''} <span>Elle ne compte pas dans votre stock.</span></p>` : ''}
+    <div class="actions fact">${gone ? '<button class="primary" id="undrink" title="Remettre la bouteille en cave, sans casier">Remettre en cave</button>' : '<button class="primary" id="drink" title="Retirer cette bouteille de la cave (bue)">Boire</button>'}<button id="edit">Modifier</button>${gone ? '' : `<button id="move">${un ? 'Ranger' : 'Déplacer'}</button><button id="suggest" title="Propose des emplacements libres à côté de vins proches (même appellation, même couleur…)">Suggérer un emplacement</button>`}
+      <details class="more"><summary class="btnlike" aria-label="Autres actions">Plus ▾</summary><div class="morebox"><button id="dup">Dupliquer</button><button id="enrich">Compléter en ligne</button>${un || gone ? '' : '<button id="unplace">Retirer du casier</button>'}<button id="remove" class="danger">Supprimer</button></div></details></div>
+    <div id="suggBox"></div>
     ${b.image ? `<img class="thumb" src="${esc(b.image)}" alt="">` : ''}
     ${b.notes ? `<p>${esc(b.notes)}</p>` : ''}${details(b, { price: /Évolution du prix|Prix <b>/.test(charts), range: /ourchette connue/.test(charts), alcohol: /Alcool <b>/.test(charts), window: charts.includes('Évolution de la maturité'), pairings: charts.includes('Accords mets-vins'), temp: charts.includes('Température de service'), rating: charts.includes('<h4>Ma note</h4>') })}${charts}${webLinks(b)}`;
-  $('#drink').onclick = async () => { await api('/api/bottles/' + b.id, 'PUT', { status: 'drunk' }); toast('Bouteille retirée de la cave'); hl.clear(); await load(); $('#panel').innerHTML = '<p class="muted">Santé !</p>'; };
+  if ($('#undrink')) $('#undrink').onclick = async () => { await api('/api/trash/restore', 'POST', { ids: [b.id] }); toast('Bouteille remise en cave : à ranger depuis la vue tableau'); hl.clear(); await load(); const nb = S.bottles.find(x => x.id === b.id); if (nb) showBottle(nb); };
+  if ($('#drink')) $('#drink').onclick = async () => { await api('/api/bottles/' + b.id, 'PUT', { status: 'drunk' }); toast('Bouteille retirée de la cave'); hl.clear(); await load(); $('#panel').innerHTML = '<p class="muted">Santé !</p>'; };
   $('#remove').onclick = async () => { if (confirm('Supprimer cette fiche ? Elle sera conservée dans la benne à verre (Configuration), d\'où vous pourrez la récupérer ou la supprimer définitivement.')) { await api('/api/bottles/' + b.id, 'DELETE'); hl.clear(); await load(); $('#panel').innerHTML = '<p class="muted">Fiche envoyée dans la benne à verre (Configuration &gt; Benne à verre).</p>'; } };
   $('#edit').onclick = () => editBottle(b);
   $('#dup').onclick = () => dupBottle(b);
   $('#enrich').onclick = () => editBottle(b, true);
   if ($('#unplace')) $('#unplace').onclick = async () => { await api('/api/bottles/' + b.id, 'PUT', { rack: null }); toast('Bouteille retirée du casier : elle reste en base, non affectée'); await load(); showBottle(S.bottles.find(x => x.id === b.id)); };
-  $('#move').onclick = () => { pick = { label: unplaced(b) ? 'Cliquez sur un emplacement libre pour ranger la bouteille' : 'Cliquez sur un emplacement libre pour déplacer la bouteille', cb: async (r, i, j) => { await api('/api/bottles/' + b.id, 'PUT', { rack: r, row: i, col: j }); toast(unplaced(b) ? 'Bouteille rangée' : 'Bouteille déplacée'); await load(); showBottle(S.bottles.find(x => x.id === b.id)); } }; render(); };
+  if ($('#suggest')) $('#suggest').onclick = () => {
+    const list = window.suggestSlots(b, 1), box = $('#suggBox');
+    box.innerHTML = '<p class="muted" style="margin:6px 0 0">Emplacements proposés :</p>' + window.suggestHtml(list, un ? 'Ranger ici' : 'Déplacer ici');
+    box.onclick = async e => {
+      const v = e.target.closest('[data-sv]'), k = e.target.closest('[data-sk]');
+      if (v) window.suggestShow(list[+v.dataset.sv]);
+      else if (k) { const s = list[+k.dataset.sk].slots[0]; target = null; await api('/api/bottles/' + b.id, 'PUT', { rack: s.rack, row: s.row, col: s.col }); toast(un ? 'Bouteille rangée' : 'Bouteille déplacée'); await load(); showBottle(S.bottles.find(x => x.id === b.id)); }
+    };
+  };
+  if ($('#move')) $('#move').onclick = () => { pick = { label: unplaced(b) ? 'Cliquez sur un emplacement libre pour ranger la bouteille' : 'Cliquez sur un emplacement libre pour déplacer la bouteille', cb: async (r, i, j) => { await api('/api/bottles/' + b.id, 'PUT', { rack: r, row: i, col: j }); toast(unplaced(b) ? 'Bouteille rangée' : 'Bouteille déplacée'); await load(); showBottle(S.bottles.find(x => x.id === b.id)); } }; render(); };
 }
 /* Affecter des bouteilles non affectées à des emplacements : un clic par bouteille, ou « placer le reste automatiquement » */
 function startAssign(ids) {
@@ -215,7 +227,8 @@ function researchHTML(b) {
           <div class="actions" style="margin-top:4px"><button type="button" id="research">Rechercher la fiche complète</button></div></details>` : ''}
         <div id="researchRes" class="muted" style="margin-top:6px"></div></div>
       <div class="notice"><strong>Informations en ligne</strong>
-        <div class="row"><input id="onlineQ" placeholder="Nom, domaine, millésime…" value="${esc([b.producer, b.name, b.vintage].filter(Boolean).join(' '))}"><button type="button" id="onlineGo">Chercher</button></div>
+        <div class="row"><input id="onlineQ" placeholder="Nom, domaine, millésime…" value="${esc([b.producer, b.name, b.vintage].filter(Boolean).join(' '))}"><button type="button" id="onlineGo">Chercher</button>${caps.grapeminds ? '<button type="button" id="gmGo" title="Cherche ce nom dans la base de vins Grapeminds (1 requête de votre quota mensuel)">Grapeminds</button>' : ''}</div>
+        <div id="gmRes" class="muted" style="margin-top:6px"></div>
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="overwrite" style="width:auto"> Écraser les champs déjà remplis</label>
         <div id="onlineLinks" class="muted" style="margin-top:6px"></div>
         <div id="onlineRes" class="muted" style="margin-top:6px">${caps.research ? 'La recherche web (' + (caps.research === 'gemini' ? 'Gemini' : 'Claude') + ') complétera les champs vides.' : 'Les champs vides seront complétés avec la correspondance choisie (base Open Food Facts : peu de châteaux ; préférez la question à Gemini/Copilot ci-dessus).'}</div></div>`;
@@ -317,6 +330,29 @@ function wireResearch(FORM, autoSearch) {
     catch (err) { $('#researchRes').textContent = 'Réponse non reconnue : ' + err.message + '. Collez le bloc JSON complet donné par l\'IA.'; }
   };
   $('#onlineGo').onclick = onlineSearch;
+  if ($('#gmGo')) {   // Grapeminds : recherche par nom (un clic = une requête), puis complétion des champs vides avec relecture
+    const gmOut = $('#gmRes');
+    $('#gmGo').onclick = async () => {
+      const q = $('#onlineQ').value.trim(); if (q.length < 3) { gmOut.textContent = 'Saisissez au moins 3 caractères.'; return; }
+      gmOut.textContent = 'Recherche dans Grapeminds…';
+      try {
+        const r = await api('/api/grapeminds/search', 'POST', { q });
+        if (!r.results.length) { gmOut.textContent = `Rien trouvé pour « ${q} » (requêtes ce mois-ci : ${r.used} sur ${r.limit}). Essayez seulement le domaine ou la cuvée.`; return; }
+        gmOut.innerHTML = `<strong>${r.results.length} correspondance(s)</strong> <small>(requêtes ce mois-ci : ${r.used} sur ${r.limit})</small><ul style="list-style:none;padding:0;margin:4px 0 0">${r.results.map((x, i) => `<li style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:2px 0"><span>${esc(x.name)}${x.producer ? ' <small>— ' + esc(x.producer) + '</small>' : ''}</span><button type="button" data-gm="${i}">Utiliser</button></li>`).join('')}</ul>`;
+        gmOut.querySelectorAll('[data-gm]').forEach(btn => btn.onclick = async () => {
+          const x = r.results[+btn.dataset.gm]; btn.disabled = true; gmOut.querySelector('small').textContent = 'Lecture de la fiche…';
+          try {
+            const w = await api('/api/grapeminds/wine', 'POST', { id: x.id, vintage: FORM.elements.vintage ? FORM.elements.vintage.value : '' });
+            applyResearch(w);
+            const hints = (w.hints || []).map(h => `<br><small>${esc(h)}</small>`).join('');
+            $('#researchRes').insertAdjacentHTML('beforeend', hints + `<br><small>Requêtes Grapeminds ce mois-ci : ${w.used} sur ${w.limit}.</small>`);
+            gmOut.innerHTML = '<span class="muted">Fiche Grapeminds lue : voir « Fiche complète » ci-dessus pour les champs complétés.</span>';
+            $('#researchRes').scrollIntoView({ block: 'nearest' });
+          } catch (err) { gmOut.textContent = 'Lecture impossible : ' + err.message; }
+        });
+      } catch (err) { gmOut.textContent = 'Recherche impossible : ' + err.message; }
+    };
+  }
   $('#onlineQ').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); onlineSearch(); } };
   if (autoSearch) onlineSearch();
 }

@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#7b1f3d">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Carte des vins">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Manrope:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="vendor/fonts.css">
 <style>
 :root[data-theme="dark"]{--paper:#16120f;--ink:#f3ebe0;--soft:#b3a597;--line:#2d2620;--wine:#d4658a;--brass:#d8b05a;--chip:#241e19;--chipOn:#d4658a;--chipInk:#1a0c11;--card:#1d1814}
 :root[data-theme="light"]{--paper:#fffdf8;--ink:#241a1d;--soft:#6f5f63;--line:#eadfd0;--wine:#7b1f3d;--brass:#b98f3a;--chip:#f4ecde;--chipOn:#7b1f3d;--chipInk:#fff;--card:#fff}
@@ -381,7 +381,7 @@ function openSheet(w) {
   const pair = String(d.pairings || '').split(/\s*[,;·•\n]\s*/).filter(Boolean);
   $('#sheetIn').innerHTML = `<div class="top"><h2>${esc(d.name || w.name)}</h2><button class="x" type="button" data-close aria-label="Fermer la fiche">×</button></div>
     <p class="meta"><span class="dot" style="background:${FILL[d.color] || FILL['']}"></span>${[d.color && d.color.charAt(0).toUpperCase() + d.color.slice(1), d.vintage, d.producer].filter(Boolean).map(esc).join(' · ')}</p>
-    ${d.image ? `<img class="lab" src="${esc(d.image)}" alt="Étiquette" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    ${d.image ? `<img class="lab" src="${esc(d.image)}" alt="Étiquette" loading="lazy" referrerpolicy="no-referrer">` : ''}
     ${rows ? `<dl>${rows}</dl>` : ''}
     ${sheetCharts(w, d)}
     ${d.tasting ? `<h3>Dégustation</h3><p class="t">${esc(d.tasting)}</p>` : ''}
@@ -483,6 +483,7 @@ document.addEventListener('DOMContentLoaded', () => load().catch(e => { $('#list
 <script src="carte-plus.js"></script>
 <button id="toTop" type="button" aria-label="Remonter en haut de la carte">↑</button>
 <script>
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('lab')) t.remove(); }, true);   // étiquette introuvable : on la retire (pas de gestionnaire en ligne, la CSP les interdit)
 /* confort smartphone : les actions suivent la barre, flèche de retour en haut, aide au défilement des filtres */
 (() => {
   const $ = s => document.querySelector(s), bar = $('#bar'), acts = $('#acts'), top = $('#toTop'), chips = $('#chips');

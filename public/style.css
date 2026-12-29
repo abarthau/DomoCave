@@ -1178,3 +1178,8 @@ details.mnF>*:not(summary){margin-left:14px;margin-right:14px}details.mnF>*:last
 .tokline p{margin:.2em 0}
 .tokline.tok-on{border-left-color:var(--st-ok,#2f9a55)}
 .tokline.tok-off{border-left-color:var(--brass,#d9a21b)}
+
+#panel .binnote{margin:0 0 var(--sp-3);padding:8px 10px;border-radius:var(--r-sm);border:1px solid var(--st-warn);color:var(--st-warn);font-size:.88rem}
+.suggl{list-style:none;margin:var(--sp-2) 0;padding:0;display:grid;gap:var(--sp-2)}
+.suggl li{display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);padding:8px 10px;border-radius:var(--r-sm);background:var(--field);font-size:.9rem}
+.suggl .actions{margin:0;flex-shrink:0}

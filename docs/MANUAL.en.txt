@@ -1,0 +1,142 @@
+Version française : docs/LISEZMOI.txt
+
+About: DomoCave was born from a mix of my passions: wine, home automation and good meals with family and friends. I develop it in my spare time. I first designed it to manage my own cellar, connected to my home automation system. After a few good meals, demos and requests, I decided to share it for free.
+If you like this tool and find it useful, I am delighted! A donation is always welcome, but of course never required.
+Cheers!
+
+© 2026 Aymeric Barthaux-Pavlin. AGPL-3.0 license.
+
+DOMOCAVE: using it on the local network (phones, tablets, other PCs)
+==========================================================================
+
+WHAT TO KNOW FIRST
+------------------
+1) The browser camera only works over HTTPS (or on "localhost").
+   On a phone, http://192.168.x.x:3000 DOES NOT ALLOW the camera.
+   Solutions: put the app behind HTTPS (section 3), or use the "Analyse a photo…" button on the phone
+   (it opens the phone's camera app and works over HTTP).
+2) The app has a single account, the owner's: a password, plus an optional username and photo
+   (Configuration > Profile and security). There are no multiple accounts or different permissions.
+   Guests have no account: they open the wine list (QR code), read-only and without a password,
+   and can pick wines or introduce themselves by first name.
+   Set a password (in the app, or with the CAVE_PASSWORD variable).
+   Never expose it directly to the Internet (no port forwarding to the server).
+3) Several devices can use it at the same time: the cellar refreshes by itself (every 8 s).
+
+
+1. SIMPLE: ON THE WINDOWS PC (no Docker)
+----------------------------------------
+The easiest way: the Windows installer (see docs/INSTALL.md). Otherwise, with Node.js installed,
+in PowerShell, from the app folder:
+    $env:HOST="0.0.0.0"; $env:CAVE_PASSWORD="your_password"; node server.js
+The server prints "On the local network → http://192.168.x.x:3000": open that address on the phone.
+Windows Firewall may ask to allow Node.js on the private network: accept.
+The PC must stay on.
+
+
+2. RECOMMENDED: WITH DOCKER (Portainer, Synology Container Manager, Docker Compose)
+--------------------------------------------------------------------
+The simplest method: the ready-to-use Docker image and the Portainer stack, described in docs/INSTALL.md.
+What follows describes the "mounted folder" variant (docker/docker-compose.mounted.yml): no image to build,
+and updates are done by simply copying files.
+
+a) In File Station, create: /docker/domocave/app and /docker/domocave/data
+   (so /volume1/docker/domocave/... ; adapt the paths in docker-compose.mounted.yml if your volume differs)
+b) Copy into "app": server.js, package.json and the public folder.
+   Copy into "data": your current data.json (to keep your bottles).
+c) Portainer: Stacks > Add stack > Web editor: paste the content of docker/docker-compose.mounted.yml.
+   At the bottom, "Environment variables": add CAVE_PASSWORD (and GEMINI_API_KEY if you want the full AI sheet search).
+   Click Deploy the stack.
+   (Synology Container Manager: Project > Create, paste the same file, with a .env file containing CAVE_PASSWORD=...)
+d) Open http://SERVER-IP:3000 (the password is requested; the username is the one set in Configuration > Profile and security, free if none is set).
+e) Updating the app: copy the new files (server.js, package.json, public/) into the "app" folder mounted by the container
+   without touching data.json. If server.js changed, the container restarts by itself (AUTO_RESTART); otherwise reload the page with Ctrl+F5.
+f) Backup: the /docker/domocave/data folder holds everything (data.json, settings, backups). Add it to a Hyper Backup task.
+g) A Dockerfile is provided if you prefer to build an image (docker build -t domocave .).
+   It has not been tested on your server.
+h) Virtual machine or other server: the same file works anywhere Docker is installed
+   (adapt the volume paths). Without Docker: install Node 18+ and run "node server.js" with the variables above.
+
+
+3. HTTPS FOR PHONE CAMERAS (choose one option)
+----------------------------------------------
+Option A: Tailscale (the simplest, no port to open)
+   - Install Tailscale on the Docker server (Synology package if needed) and on the phones.
+   - In the Tailscale admin console, enable MagicDNS and HTTPS Certificates.
+   - On the server (SSH): tailscale serve --bg 3000
+   - Open the https://server-name.xxxx.ts.net address given by the command: the camera works, at home or away.
+Option B: DSM reverse proxy with a domain name
+   - DSM > Control Panel > Login Portal > Advanced > Reverse Proxy: create a rule
+     https://cave.yourname.synology.me (port 443) -> http://localhost:3000.
+   - Certificate: DSM > Security > Certificate > Add > Let's Encrypt (Synology DDNS name or your domain),
+     then assign it to the rule. Let's Encrypt validation usually requires port 80 to be reachable for a moment.
+   - To keep access local only, point this name to the server's local IP (router/box DNS).
+Option C: self-signed certificate
+   - Works, but every phone must install and trust your certificate authority: cumbersome, best avoided.
+Android (Chrome) only, for testing: chrome://flags > "Insecure origins treated as secure" > add http://SERVER-IP:3000.
+   This is a workaround: prefer HTTPS.
+
+
+MAIN FEATURES (⚙ Configuration in the app)
+------------------------------------------
+- General: theme, start view, scan beep, QR code address, automatic daily backup.
+- Data: backup / restore (.json file), automatic copies, region -> appellation migration.
+- Widget: settings of the widget to embed in a Jeedom design (see below).
+- Security: changeable password; from the 5th wrong password, the address concerned is blocked for 30 seconds, then the delay doubles with each failure (15 minutes at most). REQUIRE_PASSWORD=1 refuses other machines until a password exists.
+  Self-assessment against ANSSI recommendations (not a certification): see SECURITY.md and the wiki page "Security".
+- Home automation (formerly Climate): cellar temperature and humidity read from Jeedom or Home Assistant (history and charts on the dashboard), with cellar light and air conditioning / heating controls (reserved for the signed-in person). Home Assistant: address, long-lived access token and entity names (sensor.…, light.…, climate.…).
+- AI and API: Gemini / Claude keys (stored on the server, never in backups), provider choice. Grapeminds wine database (optional, free key at grapeminds.eu, 250 requests per month): "Grapeminds" button in "Online information" of a wine sheet, to fill the empty fields; adjustable monthly counter and limit.
+- Diagnostics: logs (adjustable level, download), server version.
+- Spot suggestion: "Suggest a spot" button when adding a bottle, "Suggest a spot" on the wine sheet.
+  Up to 3 free spots next to the closest bottles (wine, appellation, region, colour).
+- Unassigned bottles: you can add or duplicate a bottle "without a rack", then place it later
+  (table view: "Not assigned to a rack" box, tick, "Assign to a rack").
+- "Refresh information": bulk web search over the whole cellar (automatic backup first).
+
+PAGES OPEN WITHOUT A PASSWORD (local network)
+---------------------------------------------
+- /carte_des_vins.html: guest wine list (QR code), without prices by default ("Prices" option in Configuration > Guest list: then visible to anyone with the link).
+- /widget.html and /api/widget: read-only Jeedom widget, without prices or barcodes.
+Everything else requires the password. Do not publish these addresses on the Internet without extra protection.
+
+JEEDOM WIDGET
+-------------
+Jeedom Design > edit mode > add a Text/HTML element, then paste:
+  <iframe src="https://SERVER-IP:3001/widget.html" style="width:520px;height:340px;border:0;background:transparent"></iframe>
+(the ready-to-copy code is in Configuration > Widget). Jeedom over https: use the https address of the widget.
+The settings (content, look, small DomoCave logo, buttons, server address, frame size) are saved by themselves on the server and kept after a restart.
+Optional token: a secret key added to the widget address (?t=...). Its state (present or missing) is shown at the top of Configuration > Widget, with buttons to generate or remove it.
+CHECK FOR UPDATES: Configuration > Version and files > "Check for updates" queries the DomoCave GitHub repository (only when you ask).
+
+
+AVAILABLE VARIABLES
+-------------------
+HOST            127.0.0.1 (default, this PC only) or 0.0.0.0 (local network)
+PORT            3000 by default
+REQUIRE_PASSWORD  1 = other machines are refused until a password exists (this PC can still set it; with Docker, use CAVE_PASSWORD instead)
+CAVE_PASSWORD   initial password. Empty = no protection. A password set in the app (Profile and security) takes priority
+DATA_DIR        data folder (default: data/ subfolder; an older installation whose data.json sits next to server.js stays unchanged)
+GEMINI_API_KEY / ANTHROPIC_API_KEY   full sheet search by AI (optional)
+
+BUILT-IN HELP
+  "Help" button in the header (or the ? key): describes every part of the
+  application, with navigation by topic and search. File: public/aide.js.
+
+FOOD AND WINE PAIRING (public/accord.js)
+  "Food and wine pairing" button in the header: choose or type a dish; general rules
+  (power, fat, acidity, tannins, sugar, spices, terroir...) rank the bottles of the cellar
+  and suggest the 3 best, with the reasons. Works without Internet or an AI key.
+  "Shopping list" tab: essential appellations missing from the cellar, diversity score by
+  family, list to copy / tick (boxes remembered in the browser).
+  The guest wine list (phone) offers the same feature: "Which wine for this dish?" button (accord.js is served without a password).
+  Next to it, the "Map of France" button opens the dashboard map (carte-france.js is also served without a password); "Map of France button" box in Configuration > Wine list to hide it. Container restart required (server.js).
+
+MERGING DUPLICATES (public/doublons.js)
+  Table view > "Merge duplicates": finds wines entered under different spellings,
+  harmonises their sheets around a chosen reference sheet (automatic backup first).
+
+
+PRIVACY AND LICENSE
+-------------------
+Privacy / GDPR: DomoCave runs only at your place, with no online account, no statistics and no tracking. Only the features you trigger contact the outside (barcode lookup, update check on GitHub, web search or label reading by AI with your key, deals; the label reader and the fonts come with DomoCave, with no external request). Details in the Help, "Privacy and GDPR" section.
+License: DomoCave is free software under the GNU AGPL-3.0 license (see NOTICE.txt). Personal or family use: no obligation. If you modify the code and offer it to other users, you must give them access to the source of your version.

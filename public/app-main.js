@@ -1,5 +1,7 @@
 /* © 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0. */
 /* Version, recherche de code-barres, catalogue local, couleurs des casiers, démarrage. Script classique : partage les variables globales avec les autres fichiers app-*.js (ordre de chargement : voir index.html). */
+/* Les formulaires marqués data-nosubmit ne rechargent jamais la page (pas de gestionnaire en ligne : la CSP les interdit) */
+document.addEventListener('submit', e => { if (e.target.matches('form[data-nosubmit]')) e.preventDefault(); });
 /* ---------- Version : dates de modification des fichiers ---------- */
 const PAGE_LOADED = Date.now();
 const fmt = ms => new Date(ms).toLocaleString((window.LOCALE || 'fr-FR'), { dateStyle: 'short', timeStyle: 'medium' });
@@ -15,7 +17,7 @@ async function showVersion() {
       : pageStale ? `<span class="warn">Des fichiers de la page ont changé : rechargez avec Ctrl + F5.</span>`
       : `<span class="ok">À jour</span>`;
     window.__ver = { v, newest, entries, status };
-    el.innerHTML = `${status} · Dernière mise à jour : <strong>${fmt(newest[1])}</strong>`;
+    el.innerHTML = `${status} · <span>Version</span> <strong>${esc(v.version || '')}</strong> · Dernière mise à jour : <strong>${fmt(newest[1])}</strong>`;
     if (window.verRefresh) window.verRefresh();
   } catch { el.textContent = 'Version : serveur injoignable (ou ancien serveur : relancez node server.js).'; }
 }

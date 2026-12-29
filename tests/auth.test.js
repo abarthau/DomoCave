@@ -40,7 +40,13 @@ test('un site tiers ne peut pas tenter une connexion (origine)', async () => {
   assert.equal(r.status, 403);
 });
 
-test('le blocage après 10 échecs', async () => {
+test('le blocage progressif dès le 5e échec', async () => {
   const S2 = await startServer({ CAVE_PASSWORD: 'abc12345' });
-  try { let last; for (let i = 0; i < 11; i++) last = await S2.call('POST', '/api/login', { password: 'faux' + i }); assert.equal(last.status, 429); } finally { S2.stop(); }
+  try {
+    for (let i = 0; i < 5; i++) assert.equal((await S2.call('POST', '/api/login', { password: 'faux' + i })).status, 403);
+    const r = await S2.call('POST', '/api/login', { password: 'faux5' });
+    assert.equal(r.status, 429); assert.ok(Number(r.headers.get('retry-after')) >= 25);
+    assert.equal((await S2.call('POST', '/api/login', { password: 'abc12345' })).status, 429, 'le bon mot de passe est aussi refusé pendant le blocage');
+    assert.equal((await S2.call('GET', '/api/bottles')).status, 429);
+  } finally { S2.stop(); }
 });

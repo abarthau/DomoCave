@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Your wine cellar, at home. Private, self-hosted, no cloud.</b><br>
-  <a href="README.fr.md">Français</a> · <a href="docs/INSTALL.md">Install</a> · <a href="docs/LISEZMOI.txt">Manual (FR)</a> · <a href="CHANGELOG.md">Changelog</a>
+  <b>English</b> · <a href="README.fr.md">Français</a> · <a href="docs/INSTALL.md">Install</a> · <a href="docs/MANUAL.en.txt">Manual</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@ Born from a passion for wine, home automation and good meals with family and fri
 ## What it does
 
 - **Know your cellar**: draw your racks, place bottles, see the fill level, value, colours, vintages, grapes and maturity at a glance.
-- **Add bottles fast**: scan the barcode with the camera or a phone, read the label, or type a few letters (suggestions come from your own cellar and a built-in appellation catalogue). An optional AI search (Gemini or Claude, with *your* key) can complete a wine sheet.
+- **Add bottles fast**: scan the barcode with the camera or a phone, read the label, or type a few letters (suggestions come from your own cellar and a built-in appellation catalogue). An optional AI search (Gemini or Claude, with *your* key) or the optional Grapeminds wine database (free key) can complete a wine sheet.
 - **Know when to drink**: drinking windows, maturity chart, serving temperature, **aeration / decanting time**, and a "drink now" list.
 - **Pairings**: pick a dish and get the best bottles from your cellar, with the reasons. Works offline, no AI needed. A shopping list shows which classic appellations you are missing.
 - **Guest wine list**: share a QR code; guests browse the wines on their phone (read-only, no prices), ask "which wine for this dish?", compare two wines and pick one. A printable A4 wine list is included.
@@ -63,7 +63,9 @@ Step by step: **[docs/INSTALL.md](docs/INSTALL.md)**. Then open **Configuration 
 
 ## Privacy by design
 
-DomoCave runs only at your place. It sends no statistics and has no online account. It contacts the outside only for features you trigger yourself (barcode database lookup, optional AI search with your own key, update check on GitHub). The wine list for guests never shows prices, positions or your notes. Details in the in-app help ("Privacy / GDPR") and in [SECURITY.md](SECURITY.md).
+DomoCave runs only at your place. It sends no statistics and has no online account. It contacts the outside only for features you trigger yourself (barcode database lookup, optional AI search with your own key, optional Grapeminds wine lookup (only the wine name is sent), update check on GitHub). The wine list for guests never shows prices, positions or your notes. Details in the in-app help ("Privacy / GDPR") and in [SECURITY.md](SECURITY.md).
+
+DomoCave has not been audited or certified by ANSSI (there is no "ANSSI test" to pass for this kind of software), but its security measures were compared with ANSSI guidance on passwords, TLS and IT hygiene. What is done, what is partial and what is missing (no MFA, no built-in HTTPS, a permissive CSP) is listed honestly in [SECURITY.md](SECURITY.md) and on the wiki [Security](https://github.com/abarthau/domocave/wiki/Security-EN) page.
 
 ## Under the hood
 

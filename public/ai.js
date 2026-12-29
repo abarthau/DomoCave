@@ -25,4 +25,25 @@
       catch (e) { m.textContent = e.message; m.style.color = 'var(--bad,#b3261e)'; }
     };
   }
+
+  /* ---------- Grapeminds (base de vins, facultatif) ---------- */
+  if ($('#gmSave')) {
+    const gmShow = (t, bad) => { const m = $('#gmMsg'); m.textContent = t; m.style.color = bad ? 'var(--bad,#b3261e)' : ''; };
+    window.gmLoad = async () => {
+      try {
+        const j = await api('/api/grapeminds');
+        $('#gmKey').value = ''; $('#gmLimit').value = j.limit; $('#gmClear').hidden = j.source !== 'app';
+        gmShow((j.hasKey ? (j.source === 'app' ? 'Clé enregistrée dans l\'application.' : 'Clé fournie par le serveur (variable d\'environnement).') : 'Aucune clé.') + ` Requêtes ce mois-ci : ${j.used} sur ${j.limit}.`);
+      } catch (e) { gmShow(e.message, true); }
+    };
+    const gmPost = async extra => { await api('/api/grapeminds', 'POST', { key: $('#gmKey').value, limit: $('#gmLimit').value, ...extra }); try { caps = await api('/api/capabilities'); } catch {} await window.gmLoad(); };
+    $('#gmSave').onclick = async () => { try { await gmPost(); toast('Configuration Grapeminds enregistrée'); } catch (e) { gmShow(e.message, true); } };
+    $('#gmClear').onclick = async () => { if (confirm('Supprimer la clé Grapeminds enregistrée dans l\'application ?')) try { await gmPost({ clearKey: true, key: '' }); } catch (e) { gmShow(e.message, true); } };
+    $('#gmTest').onclick = async () => {
+      gmShow('Test en cours…');
+      try { await gmPost(); const r = await api('/api/grapeminds/test', 'POST', {}); gmShow(`Connexion réussie (${r.ms} ms). Requêtes ce mois-ci : ${r.used} sur ${r.limit}.`); }
+      catch (e) { gmShow(e.message, true); }
+    };
+    window.gmLoad();
+  }
 })();

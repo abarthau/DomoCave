@@ -1,9 +1,12 @@
-# Contribuer
+**English** · [Français](CONTRIBUTING.fr.md)
 
-Les suggestions et corrections sont bienvenues, via les « Issues » et les « Pull requests ».
+# Contributing
 
-- Aucune dépendance npm : le projet doit rester utilisable avec Node.js seul.
-- Lancez `npm test` avant d'envoyer une modification.
-- Les textes de l'interface sont écrits en français ; les traductions sont dans `public/lang/` (voir l'Aide, rubrique « Langue de l'application »).
-- Merci de respecter le [code de conduite](CODE_OF_CONDUCT.md).
-- En contribuant, vous acceptez que votre code soit publié sous la licence AGPL-3.0 du projet.
+Suggestions and fixes are welcome, through Issues and Pull Requests.
+
+- No npm dependency: the project must stay usable with Node.js alone.
+- Run `npm test` before sending a change.
+- The interface texts are written in French; translations live in `public/lang/` (see the in-app Help, section "Application language").
+- Documentation exists in English and French (`*.md` and `*.fr.md`): please update both when you change one.
+- Please follow the [code of conduct](CODE_OF_CONDUCT.md).
+- By contributing, you agree that your code is published under the project's AGPL-3.0 license.

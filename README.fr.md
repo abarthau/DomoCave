@@ -2,7 +2,7 @@
 
 <p align="center">
   <b>Votre cave à vin, chez vous. Privée, auto-hébergée, sans cloud.</b><br>
-  <a href="README.md">English</a> · <a href="docs/INSTALL.md">Installation</a> · <a href="docs/LISEZMOI.txt">Manuel</a> · <a href="CHANGELOG.md">Changelog</a>
+  <a href="README.md">English</a> · <b>Français</b> · <a href="docs/INSTALL.fr.md">Installation</a> · <a href="docs/LISEZMOI.txt">Manuel</a> · <a href="CHANGELOG.fr.md">Changelog</a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@ Né du mélange de mes passions, le vin, la domotique et les bons repas en famil
 ## Ce qu'il fait
 
 - **Connaître sa cave** : dessinez vos casiers, placez les bouteilles, suivez le remplissage, la valeur, les couleurs, millésimes, cépages et la maturité.
-- **Ajouter vite** : scan du code-barres (caméra ou téléphone), lecture de l'étiquette, saisie assistée (suggestions issues de votre cave et d'un catalogue d'appellations). Une recherche IA facultative (Gemini ou Claude, avec *votre* clé) peut compléter une fiche.
+- **Ajouter vite** : scan du code-barres (caméra ou téléphone), lecture de l'étiquette, saisie assistée (suggestions issues de votre cave et d'un catalogue d'appellations). Une recherche IA facultative (Gemini ou Claude, avec *votre* clé) ou la base de vins Grapeminds facultative (clé gratuite) peut compléter une fiche.
 - **Savoir quand boire** : périodes de garde, courbe de maturité, température de service, **temps d'aération / carafage**, liste « à boire maintenant ».
 - **Accords mets-vins** : choisissez un plat, DomoCave classe les bouteilles de votre cave et explique pourquoi. Fonctionne hors ligne, sans IA. Une liste de course signale les appellations qui vous manquent.
 - **Carte des vins pour les invités** : un QR code ouvre la carte sur leur téléphone (lecture seule, sans prix) ; ils demandent « quel vin pour ce plat ? », comparent deux vins et en choisissent un. Une carte A4 imprimable est incluse.
@@ -61,11 +61,13 @@ Né du mélange de mes passions, le vin, la domotique et les bons repas en famil
 | Docker, Portainer, Synology ou tout serveur domestique | `docker compose up -d`, ou collez [`docker/portainer-stack.yml`](docker/portainer-stack.yml) dans Portainer. Image : `ghcr.io/abarthau/domocave` (amd64, arm64). |
 | Node.js 18+ | `node server.js`, puis http://localhost:3000 |
 
-Pas à pas : **[docs/INSTALL.md](docs/INSTALL.md)**. Ouvrez ensuite **Configuration > Profil et sécurité** pour définir un mot de passe si l'appli est accessible depuis votre réseau.
+Pas à pas : **[docs/INSTALL.fr.md](docs/INSTALL.fr.md)**. Ouvrez ensuite **Configuration > Profil et sécurité** pour définir un mot de passe si l'appli est accessible depuis votre réseau.
 
 ## Vie privée
 
-DomoCave tourne uniquement chez vous, sans statistiques ni compte en ligne. Il ne contacte l'extérieur que pour les fonctions que vous déclenchez (recherche de code-barres, recherche IA avec votre clé, vérification des mises à jour sur GitHub). La carte des invités n'affiche jamais les prix, les emplacements ni vos notes. Détails dans l'Aide (« Vie privée et RGPD ») et dans [SECURITY.md](SECURITY.md).
+DomoCave tourne uniquement chez vous, sans statistiques ni compte en ligne. Il ne contacte l'extérieur que pour les fonctions que vous déclenchez (recherche de code-barres, recherche IA avec votre clé, recherche facultative dans la base Grapeminds (seul le nom du vin est envoyé), vérification des mises à jour sur GitHub). La carte des invités n'affiche jamais les prix, les emplacements ni vos notes. Détails dans l'Aide (« Vie privée et RGPD ») et dans [SECURITY.fr.md](SECURITY.fr.md).
+
+DomoCave n'a pas été audité ni certifié par l'ANSSI (il n'existe pas de « test ANSSI » à passer pour ce type de logiciel), mais ses mesures de sécurité ont été comparées aux recommandations de l'ANSSI sur les mots de passe, TLS et l'hygiène informatique. Ce qui est fait, partiel ou absent (pas d'authentification multifacteur, pas de HTTPS intégré, une CSP permissive) est listé honnêtement dans [SECURITY.fr.md](SECURITY.fr.md) et sur la page [Sécurité](https://github.com/abarthau/domocave/wiki/Sécurité) du wiki.
 
 ## Sous le capot
 
@@ -73,7 +75,7 @@ Node.js pur, **aucune dépendance npm**, un `server.js` et une interface web sta
 
 ## Contribuer, soutenir
 
-Les suggestions et corrections sont bienvenues : [CONTRIBUTING.md](CONTRIBUTING.md). Faille de sécurité : [SECURITY.md](SECURITY.md).
+Les suggestions et corrections sont bienvenues : [CONTRIBUTING.fr.md](CONTRIBUTING.fr.md). Faille de sécurité : [SECURITY.fr.md](SECURITY.fr.md).
 
 DomoCave est gratuit, développé à mes heures perdues. Un don est le bienvenu, jamais obligatoire : **[paypal.me/ThankYouCaVino](https://paypal.me/ThankYouCaVino)**. Bonnes dégustations !
 

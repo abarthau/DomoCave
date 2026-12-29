@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Carte des vins</title>
 <meta name="author" content="Aymeric Barthaux-Pavlin">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="vendor/fonts.css">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="skins.css">
@@ -91,7 +91,7 @@ form .checks label{display:flex;gap:8px;align-items:center;color:var(--ink);font
   <a class="btnlike" href="/">Retour à la cave</a>
 </header>
 <main>
-  <aside class="card tools"><form onsubmit="return false">
+  <aside class="card tools"><form data-nosubmit>
     <div class="mnPre" role="group" aria-label="Modèles de carte"><b>Modèle</b>
       <button type="button" class="btnlike" data-pre="resto" title="Domaine, millésime, appellation et prix : l'essentiel pour une carte de restaurant">Restaurant</button>
       <button type="button" class="btnlike" data-pre="detail" title="Ajoute cépages, contenance et accords mets-vins">Détaillée</button>
@@ -164,6 +164,7 @@ form .checks label{display:flex;gap:8px;align-items:center;color:var(--ink);font
 </main>
 <footer id="copyright">© 2026 Aymeric Barthaux-Pavlin. Licence AGPL-3.0.</footer>
 <script>
+document.addEventListener('submit', e => { if (e.target.matches('form[data-nosubmit]')) e.preventDefault(); });
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KEY = 'carteVins';

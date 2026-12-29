@@ -27,8 +27,8 @@ function fullCanvas(bmp, max) {
   c.getContext('2d', { willReadFrequently: true }).drawImage(bmp, 0, 0, c.width, c.height); return c;
 }
 async function getWorker() {
-  if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-  if (!ocrWorker) ocrWorker = Tesseract.createWorker('fra+eng', 1, { logger: m => ocrState(m) });
+  if (!window.Tesseract) await loadScript('vendor/tesseract/tesseract.min.js');   // moteur embarqué : aucune requête vers l'extérieur
+  if (!ocrWorker) ocrWorker = Tesseract.createWorker('fra+eng', 1, { workerPath: 'vendor/tesseract/worker.min.js', corePath: 'vendor/tesseract/core', langPath: 'vendor/tesseract/lang', workerBlobURL: false, logger: m => ocrState(m) });
   try { return await ocrWorker; } catch (e) { ocrWorker = null; throw e; }
 }
 /* deux lectures (bloc de texte, puis texte épars) : on garde celle qui contient le plus de vrais mots */

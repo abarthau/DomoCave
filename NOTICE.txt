@@ -12,3 +12,9 @@ This software is licensed under the GNU Affero General Public License v3.0 only.
 
 Le nom « DomoCave » et son logo ne sont pas couverts par la licence : une version modifiée proposée à d'autres doit porter un autre nom et un autre logo.
 The name "DomoCave" and its logo are not covered by the license: a modified version offered to others must use another name and logo.
+
+Grapeminds (grapeminds.eu) : base de vins interrogée sur demande avec la clé de l utilisateur ; données soumises aux conditions d utilisation de ce service, non redistribuées par DomoCave.
+Grapeminds (grapeminds.eu): wine database queried on request with the user own key; its data is subject to that service terms and is not redistributed by DomoCave.
+
+Composants embarqués dans public/vendor/ : polices Manrope et Fraunces (SIL Open Font License 1.1), Tesseract.js, Tesseract.js-core et données d'entraînement Tesseract eng/fra (Apache License 2.0). Textes et sources : public/vendor/LICENSES.txt.
+Bundled in public/vendor/: Manrope and Fraunces fonts (SIL Open Font License 1.1), Tesseract.js, Tesseract.js-core and Tesseract eng/fra training data (Apache License 2.0). Texts and sources: public/vendor/LICENSES.txt.

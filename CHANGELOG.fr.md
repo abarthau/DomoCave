@@ -1,0 +1,92 @@
+[English](CHANGELOG.md) · **Français**
+
+# Changelog
+
+Les changements notables de DomoCave sont listés ici (traduction française de `CHANGELOG.md`). Le format suit [Keep a Changelog](https://keepachangelog.com/), et les versions suivent le [versionnage sémantique](https://semver.org/lang/fr/).
+
+## [Unreleased]
+
+### 📍 Rangement
+- **Proposer un emplacement** : à l'ajout d'une bouteille (bouton dans le formulaire, affiché aussi si vous enregistrez sans avoir choisi) et sur la fiche (bouteille rangée ou non), DomoCave propose jusqu'à trois emplacements libres à côté des bouteilles les plus proches (même vin, appellation, région, couleur). Pour plusieurs bouteilles identiques, il propose des emplacements voisins. « Voir » met l'emplacement en évidence dans la cave.
+
+### 🍾 Benne à verre
+- La fiche d'une bouteille bue indique maintenant clairement qu'elle est dans la benne à verre (bandeau, plus de bouton « Boire » ni « Déplacer ») et propose « Remettre en cave ». Le filtre « Non affectées à un casier » du tableau ne liste jamais les bouteilles de la benne, et la case « Inclure la benne à verre » est décochée à l'effacement des filtres.
+
+### 🔎 Ajout et description des vins
+- Base de vins **Grapeminds** facultative (clé gratuite sur grapeminds.eu, 250 requêtes par mois avec l'offre gratuite) : un bouton « Grapeminds » dans « Informations en ligne » de la fiche d'un vin cherche le nom saisi et complète les champs vides (domaine, région, pays, cépages, accords, dégustation, période de garde). Les champs déjà remplis sont conservés, sauf si vous choisissez de les remplacer, champ par champ.
+- Clé conservée uniquement sur le serveur (`grapeminds.json`, jamais dans les sauvegardes, le journal ni les réponses de l'API), compteur mensuel de requêtes et limite réglable ; rien n'est envoyé sans clic, et seul le nom du vin est transmis. La période de garde est signalée « à vérifier ».
+
+### 🔒 Sécurité
+- Tentatives de connexion : dès le 5e mot de passe erroné, l'adresse est bloquée 30 secondes, et le délai double à chaque nouvel échec (15 minutes au plus). Une attaque répartie ralentit toutes les tentatives sans enfermer dehors le propriétaire.
+- Content-Security-Policy plus stricte : les scripts n'autorisent plus `'unsafe-inline'` ni `'unsafe-eval'` ; les scripts intégrés aux pages sont autorisés par leur empreinte SHA-256, et les gestionnaires d'événements en ligne ont été supprimés.
+- Les polices (Manrope, Fraunces) et le moteur de lecture d'étiquette (Tesseract.js 5.1.1 avec les données françaises et anglaises) sont maintenant embarqués dans `public/vendor/` au lieu d'être chargés depuis Google Fonts et jsDelivr : plus aucune requête externe pour afficher les pages ou lire une étiquette, et la politique n'autorise plus aucun hôte externe. Les licences sont dans `public/vendor/LICENSES.txt`. Cela ajoute environ 25 Mo au paquet.
+- Nouvelle option `REQUIRE_PASSWORD=1` : les autres machines sont refusées tant qu'aucun mot de passe n'existe. `Strict-Transport-Security` est envoyé quand le HTTPS est détecté.
+- Les versions publiées sont accompagnées d'empreintes SHA-256 et d'une attestation de provenance, et l'image Docker est analysée chaque semaine avec Trivy.
+- De nouveaux tests automatiques vérifient qu'aucun mot de passe, clé d'API ou jeton ne fuit par l'API ou le journal.
+
+### ⚙️ Interface
+- Le pied de page affiche maintenant le numéro de version, et le menu de la Configuration « IA » devient « IA et API ».
+
+### 📚 Documentation et projet
+- Auto-évaluation de la sécurité au regard des principes des guides de l'ANSSI et de la CNIL (mots de passe, sessions, TLS, hygiène), avec la liste des écarts connus : voir `SECURITY.fr.md` et la page « Sécurité » du wiki. Ce n'est pas une certification de l'ANSSI.
+- La documentation, les README et le wiki sont désormais disponibles en français et en anglais, avec un lien de changement de langue en haut de chaque page.
+
+## [0.2.0] - 🍷 DomoCave v0.2.0
+
+Je suis heureux d'annoncer la version 0.2.0 de DomoCave, la première version publiée sur GitHub avec un installateur Windows, une image Docker et la documentation. Pensez à faire une sauvegarde complète avant de mettre à jour !
+
+Des questions, des idées, des retours ? Rejoignez la discussion [sur GitHub](https://github.com/abarthau/domocave/discussions), ou ouvrez un [ticket](https://github.com/abarthau/domocave/issues) si vous avez trouvé un bogue.
+
+**Changements depuis la 0.1.0**
+
+### 📈 Mises à jour
+- Bouton **Vérifier les mises à jour** dans Configuration > Version et fichiers : interroge le dépôt GitHub pour savoir si une version plus récente existe et renvoie vers ses notes. Uniquement à votre demande ; seule l'adresse IP du serveur est transmise.
+
+### 🏠 Domotique : widget
+- Nouvelles options : petit logo DomoCave, bouton « Ouvrir DomoCave » (renommé), adresse du serveur, largeur et hauteur du cadre.
+- Les réglages sont maintenant enregistrés automatiquement sur le serveur et rechargés après un redémarrage.
+- Configuration > Widget indique si le jeton secret est présent ou absent, avec des boutons pour le générer ou le retirer.
+- Corrigé : l'aperçu du widget affichait « Cave injoignable (HTTP 403) » quand un jeton était défini, et les réglages enregistrés n'étaient pas rechargés à la réouverture du panneau.
+
+### 📦 Installation
+- Docker et Portainer : aucun dossier de données à préparer, un volume nommé (`domocave-data`) est créé automatiquement ; un dossier monté reste possible (les réglages facultatifs sont repérés par *Facultatif* dans les fichiers compose).
+- Guide d'installation Portainer et Docker réécrit.
+
+### 📚 Documentation et projet
+- Wiki GitHub : premiers pas, carte des invités, domotique et widget, HTTPS et caméra, Portainer, FAQ.
+- README avec davantage de captures et de démos animées (accords, carte des invités, widget, climat de la cave).
+- Code de conduite ; mises à jour hebdomadaires des dépendances (Dependabot) et analyse du code (CodeQL) ; notes de release générées depuis ce fichier.
+- Le nom « DomoCave » et son logo ne sont pas couverts par la licence AGPL-3.0.
+
+## [0.1.0] - Version initiale
+
+Première version étiquetée de DomoCave. Elle a été conçue pour une cave privée, puis partagée gratuitement.
+
+### 🍾 Cave
+- Casiers dessinés à l'écran (empilables), bouteilles placées dans les emplacements, remplissage, valeur, couleurs, millésimes, cépages, maturité.
+- Tableau de bord avec statistiques, liste « à boire maintenant », bac à verre pour les bouteilles terminées, carte de France des origines.
+- Assistant « Optimiser le rangement », fusion des doublons, contrôles de qualité des données (anomalies).
+
+### 🔎 Ajout et description des vins
+- Scan de code-barres (caméra ou photo du téléphone), lecture d'étiquette, saisie assistée avec suggestions et catalogue d'appellations.
+- Recherche IA facultative (Gemini ou Claude, avec votre propre clé) et réponses collées depuis Gemini / Copilot.
+- Fiche du vin avec période de garde, courbe de maturité, température de service, **temps d'aération / carafage**, historique des prix, stock et consommation.
+
+### 🍽️ Accords et invités
+- Accords mets-vins depuis votre propre cave, hors ligne ; liste de course avec les appellations manquantes et recherche de bonnes affaires.
+- Carte des vins des invités ouverte par QR code : lecture seule, sans prix par défaut, filtres, « quel vin pour ce plat ? », comparaison de deux vins, « aidez-moi à choisir », sélection de vins, préférences des invités, thèmes.
+- Carte des vins imprimable en A4.
+
+### 🏠 Domotique
+- Température et hygrométrie de la cave depuis **Jeedom ou Home Assistant**, avec historique, courbes et import des données passées.
+- Lumière de la cave allumée / éteinte, commande de la clim ou du chauffage (mode et consigne), avec des limites de sécurité.
+- Widget en lecture seule à intégrer (Jeedom, Home Assistant) : casiers, totaux et liste « à boire bientôt », avec un jeton secret facultatif.
+
+### 🔒 Données, sécurité, vie privée
+- Tout reste sur votre machine : pas de compte en ligne, pas de statistiques. Données dans un fichier JSON lisible sous `data/`.
+- Mot de passe avec page de connexion, profil facultatif, cookies de session, protection CSRF, en-têtes de sécurité, limitation des tentatives, HTTPS imposé en option.
+- Sauvegardes locales automatiques, copies chiffrées vers un partage Samba, sortie syslog.
+
+### 📦 Installation
+- Installateur Windows et ZIP portable (Node.js inclus), image Docker multi-architecture (amd64, arm64), pile Portainer, simple `node server.js`.
+- Interface en français et en anglais ; licence AGPL-3.0 ; aucune dépendance npm ; tests automatisés.

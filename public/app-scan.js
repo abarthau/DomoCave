@@ -141,7 +141,8 @@ function showForm(info, ex = [], extra = '') {
       <label>Nombre de bouteilles identiques<input id="qty" type="number" min="1" max="500" value="1"></label>
       <p class="muted" id="qtyHint" hidden style="margin:4px 0 0">Cliquez dans la cave sur autant d'emplacements libres que de bouteilles (cliquez de nouveau pour en retirer un). Ceux que vous n'avez pas choisis seront à placer après « Enregistrer ».</p>
       <div class="slotline"><strong>Emplacement :</strong> <span id="slotLabel">à choisir</span>
-        <div class="actions"><button type="button" id="choose">Choisir dans la cave</button><button type="button" id="noRack">Sans casier</button></div></div>
+        <div class="actions"><button type="button" id="suggest">Proposer un emplacement</button><button type="button" id="choose">Choisir dans la cave</button><button type="button" id="noRack">Sans casier</button></div></div>
+      <div id="suggBox"></div>
       <div class="actions"><button class="primary" type="submit">Enregistrer</button><button type="button" id="cancel">Annuler</button></div>
     </form><div id="webs">${webLinks(info)}</div>`;
   const qtyN = () => Math.max(1, Math.min(parseInt($('#qty').value) || 1, 500));
@@ -162,6 +163,16 @@ function showForm(info, ex = [], extra = '') {
   // « Choisir dans la cave » : on passe automatiquement en vue casiers, puis on revient à la vue d'origine (tableau, tableau de bord) une fois l'emplacement choisi ou le choix annulé
   let back = null;
   const goBack = () => { const v = back; back = null; if (v && v !== 'racks') setView(v); else render(); };
+  const suggest = () => {   // propositions à partir de ce qui est saisi dans le formulaire
+    const f = Object.fromEntries(new FormData($('#f'))), n = qtyN(), list = window.suggestSlots(f, n), box = $('#suggBox');
+    box.innerHTML = '<p class="muted" style="margin:6px 0 0">Emplacements proposés' + (n > 1 ? ' pour ' + n + ' bouteilles' : '') + ' :</p>' + window.suggestHtml(list, 'Choisir');
+    box.onclick = e => {
+      const v = e.target.closest('[data-sv]'), k = e.target.closest('[data-sk]');
+      if (v) { const o = list[+v.dataset.sv]; window.suggestShow(o); }
+      else if (k) { const o = list[+k.dataset.sk]; target = null; draft.unassigned = false; draft.slots = o.slots.slice(0, n); draft.slot = draft.slots[0] || null; box.innerHTML = ''; label(); }
+    };
+  };
+  $('#suggest').onclick = suggest;
   $('#noRack').onclick = () => { draft.slot = null; draft.slots = []; draft.unassigned = true; pick = null; const v = back; back = null; label(); if (v && v !== 'racks') setView(v); };
   $('#choose').onclick = () => {
     if (qtyN() > 1) { if (view !== 'racks') applyView('racks'); label(); toast(`Cliquez sur ${qtyN()} emplacements libres de la cave (recliquez pour retirer).`); const rk = $('#racks'); if (rk && rk.scrollIntoView) rk.scrollIntoView({ block: 'nearest' }); return; }
@@ -182,7 +193,7 @@ function showForm(info, ex = [], extra = '') {
     e.preventDefault();
     const qty = Math.max(1, Math.min(parseInt($('#qty').value) || 1, 500));
     if (qty > 1 && !draft.unassigned && freeSlots().length < qty) return toast(`Il n'y a que ${freeSlots().length} emplacement(s) libre(s) pour ${qty} bouteilles`);
-    if (qty === 1 && !draft.slot && !draft.unassigned) return toast('Choisissez un emplacement, ou « Sans casier »');
+    if (qty === 1 && !draft.slot && !draft.unassigned) { suggest(); return toast('Choisissez un emplacement (propositions ci-dessous), ou « Sans casier »'); }
     const data = Object.fromEntries(new FormData(e.target));
     if (draft.unassigned) {   // ajout à la base sans casier
       try {
