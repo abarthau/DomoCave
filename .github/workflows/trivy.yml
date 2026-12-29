@@ -1,0 +1,32 @@
+# Analyse de l'image Docker (vulnérabilités connues) : à chaque modification de l'image et chaque semaine.
+# Le résultat apparaît dans l'onglet Security > Code scanning du dépôt. Ne bloque rien : c'est un signal, pas une barrière.
+name: Image scan
+on:
+  push:
+    branches: [main]
+    paths: [Dockerfile, package.json, server.js, public/**, .github/workflows/trivy.yml]
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t domocave:scan .
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: domocave:scan
+          format: sarif
+          output: trivy.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '0'
+      - uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy.sarif

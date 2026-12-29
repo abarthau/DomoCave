@@ -1,4 +1,4 @@
-# Publication d'une version : poussez un tag (git tag v0.2.0 && git push origin v0.2.0).
+# Publication d'une version : poussez un tag (git tag v0.3.0 && git push origin v0.3.0).
 # Produit : image Docker (GHCR, amd64 + arm64), installateur Windows, version portable (ZIP), et une « release » GitHub.
 name: Release
 on:
@@ -23,6 +23,11 @@ jobs:
   docker:
     needs: tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write       # attestation de provenance (preuve que l'image vient bien de ce dépôt)
+      attestations: write
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -40,13 +45,19 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-      - uses: docker/build-push-action@v6
+      - id: build
+        uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
 
   windows:
     needs: tests
@@ -71,12 +82,21 @@ jobs:
     needs: [docker, windows]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: windows
           path: dist
+      - name: Empreintes SHA-256 des fichiers publiés
+        run: cd dist && sha256sum DomoCave-* > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'dist/DomoCave-*'
       - name: Notes de version (section de CHANGELOG.md correspondant au tag)
         run: |
           v="${GITHUB_REF_NAME#v}"
