@@ -1,0 +1,28 @@
+name: "🌍 Traduction · Translation"
+description: "Texte non traduit, faute ou mauvaise traduction · Untranslated text, typo or wrong translation"
+labels: ["translation"]
+body:
+  - type: markdown
+    attributes:
+      value: "L'application existe en français et en anglais. · The app exists in French and English."
+  - type: dropdown
+    id: lang
+    attributes:
+      label: "Langue concernée · Language"
+      options:
+        - "Français · French"
+        - "Anglais · English"
+        - "Autre langue (proposition) · Another language (proposal)"
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: "Texte concerné et où il apparaît · Text and where it appears"
+      description: "Le texte exact et l'écran (menu, fiche, configuration…). · The exact text and the screen."
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: "Proposition (facultatif) · Suggestion (optional)"

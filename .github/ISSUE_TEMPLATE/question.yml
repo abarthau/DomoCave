@@ -1,0 +1,41 @@
+name: "❓ Question / Aide · Question / Help"
+description: "Comment faire quelque chose avec DomoCave ? · How do I do something with DomoCave?"
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Regardez d'abord l'aide de l'application (bouton « Aide ») et le [wiki](https://github.com/abarthau/DomoCave/wiki). · Check the in-app help ("Help" button) and the [wiki](https://github.com/abarthau/DomoCave/wiki) first.
+        Écrivez en français ou en anglais. · Write in English or French.
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Partie concernée · Area"
+      options:
+        - "Cave et casiers · Cellar and racks"
+        - "Fiche d’un vin · Wine sheet"
+        - "Ajout, scan, étiquette · Adding, scan, label"
+        - "Tableau, recherche, filtres · Table, search, filters"
+        - "Benne à verre · Glass bin"
+        - "IA et API (Gemini, Claude, Mistral, Grapeminds) · AI and API"
+        - "Domotique (Jeedom, Home Assistant) · Home automation"
+        - "Carte des vins et invités · Wine list and guests"
+        - "Widget"
+        - "Sauvegarde et restauration · Backup and restore"
+        - "Interface, thème, langue · Interface, theme, language"
+        - "Installation, Docker, mise à jour · Installation, Docker, update"
+        - "Autre · Other"
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: "Votre question · Your question"
+      description: "Ce que vous voulez faire, ce que vous avez essayé. · What you want to do, what you tried."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Version de DomoCave · DomoCave version"
+      placeholder: "0.3.0"

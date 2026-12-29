@@ -1,0 +1,44 @@
+name: "✨ Idée / Suggestion · Feature request"
+description: "Proposer une amélioration · Suggest an improvement"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: "Écrivez en français ou en anglais, comme vous voulez. · Write in English or French, as you prefer."
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Partie concernée · Area"
+      options:
+        - "Cave et casiers · Cellar and racks"
+        - "Fiche d’un vin · Wine sheet"
+        - "Ajout, scan, étiquette · Adding, scan, label"
+        - "Tableau, recherche, filtres · Table, search, filters"
+        - "Benne à verre · Glass bin"
+        - "IA et API (Gemini, Claude, Mistral, Grapeminds) · AI and API"
+        - "Domotique (Jeedom, Home Assistant) · Home automation"
+        - "Carte des vins et invités · Wine list and guests"
+        - "Widget"
+        - "Sauvegarde et restauration · Backup and restore"
+        - "Interface, thème, langue · Interface, theme, language"
+        - "Installation, Docker, mise à jour · Installation, Docker, update"
+        - "Autre · Other"
+    validations:
+      required: true
+  - type: textarea
+    id: need
+    attributes:
+      label: "Le besoin · The need"
+      description: "Quel problème voulez-vous résoudre, dans quelle situation ? · What problem do you want to solve, in which situation?"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "Votre idée · Your idea"
+    validations:
+      required: true
+  - type: textarea
+    id: alt
+    attributes:
+      label: "Alternatives envisagées (facultatif) · Alternatives considered (optional)"

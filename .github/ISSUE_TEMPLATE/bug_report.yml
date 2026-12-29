@@ -1,0 +1,81 @@
+name: "🐛 Bug / Anomalie · Bug report"
+description: "Quelque chose ne fonctionne pas comme prévu · Something does not work as expected"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Écrivez en français ou en anglais, comme vous voulez. · Write in English or French, as you prefer.
+        **Faille de sécurité ?** Ne la publiez pas ici : voir le lien « Faille de sécurité » au choix du type de ticket. · **Security vulnerability?** Do not post it here: use the "Security vulnerability" link.
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Partie concernée · Area"
+      options:
+        - "Cave et casiers · Cellar and racks"
+        - "Fiche d’un vin · Wine sheet"
+        - "Ajout, scan, étiquette · Adding, scan, label"
+        - "Tableau, recherche, filtres · Table, search, filters"
+        - "Benne à verre · Glass bin"
+        - "IA et API (Gemini, Claude, Mistral, Grapeminds) · AI and API"
+        - "Domotique (Jeedom, Home Assistant) · Home automation"
+        - "Carte des vins et invités · Wine list and guests"
+        - "Widget"
+        - "Sauvegarde et restauration · Backup and restore"
+        - "Interface, thème, langue · Interface, theme, language"
+        - "Installation, Docker, mise à jour · Installation, Docker, update"
+        - "Autre · Other"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: "Ce qui se passe · What happens"
+      description: "Décrivez le problème. Une capture d'écran aide beaucoup (sans données personnelles). · Describe the problem. A screenshot helps a lot (no personal data)."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Ce que vous attendiez · What you expected"
+  - type: textarea
+    id: repro
+    attributes:
+      label: "Comment le reproduire · How to reproduce"
+      placeholder: "1. …\n2. …"
+  - type: input
+    id: version
+    attributes:
+      label: "Version de DomoCave · DomoCave version"
+      description: "Configuration > Version et fichiers, ou en bas de page. · Configuration > Version and files, or the page footer."
+      placeholder: "0.3.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: "Installation · Installation"
+      options:
+        - "Windows (installateur · installer)"
+        - "Windows (portable)"
+        - "Docker / Portainer"
+        - "Node.js (server.js)"
+        - "Autre · Other"
+  - type: input
+    id: browser
+    attributes:
+      label: "Navigateur et appareil · Browser and device"
+      placeholder: "Chrome sur Windows 11 · Safari on iPhone"
+  - type: textarea
+    id: log
+    attributes:
+      label: "Journal (facultatif) · Log (optional)"
+      description: "Configuration > Diagnostic. Vérifiez qu'il ne contient pas d'informations personnelles. · Check that it contains no personal information."
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: "Données personnelles · Personal data"
+      options:
+        - label: "Je n'ai publié aucun mot de passe, clé d'API, jeton ni adresse privée. · I posted no password, API key, token or private address."
+          required: true

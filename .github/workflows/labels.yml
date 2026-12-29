@@ -1,0 +1,39 @@
+# Crée ou met à jour les étiquettes (labels) utilisées par les modèles de tickets et le classement des notes de version.
+# Lancement : onglet Actions > « Étiquettes · Labels » > Run workflow (ou automatiquement quand ce fichier change).
+name: Labels
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/labels.yml"]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  labels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create or update labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          while IFS='|' read -r name color desc; do
+            [ -n "$name" ] || continue
+            gh label create "$name" --color "$color" --description "$desc" --force
+          done <<'EOF'
+          bug|d73a4a|Quelque chose ne fonctionne pas · Something is not working
+          enhancement|a2eeef|Idée ou amélioration · Idea or improvement
+          question|d876e3|Question ou aide · Question or help
+          installation|0e8a16|Installation, Docker, mise à jour · Install, Docker, update
+          translation|1d76db|Traduction FR/EN · FR/EN translation
+          documentation|0075ca|Aide, README, wiki · Help, README, wiki
+          security|b60205|Sécurité (hors faille privée) · Security (not private vulnerabilities)
+          needs-info|fbca04|Précisions demandées · More information needed
+          good first issue|7057ff|Bon premier ticket · Good for newcomers
+          help wanted|008672|Aide bienvenue · Extra help welcome
+          wontfix|ffffff|Ne sera pas traité · Will not be worked on
+          duplicate|cfd3d7|Déjà signalé · Already reported
+          ignore-for-release|ededed|Exclu des notes de version · Left out of release notes
+          EOF
