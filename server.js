@@ -268,7 +268,7 @@ async function jeeRpc(method, params) {
   if (j.error) throw new Error('Jeedom : ' + (j.error.message || JSON.stringify(j.error)));
   return j.result;
 }
-const errMsg = (e, what = 'le serveur distant') => { const c = e && e.cause && e.cause.code; return c === 'ECONNREFUSED' ? 'connexion refusée (adresse ou port incorrect ?)' : c === 'ENOTFOUND' || c === 'EAI_AGAIN' ? `adresse introuvable pour ${what} (DNS ou accès internet du serveur ?)` : c === 'ETIMEDOUT' || c === 'UND_ERR_CONNECT_TIMEOUT' || (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) ? `délai dépassé : ${what} ne répond pas` : c ? `${e.message} (${c})` : (e && e.message) || String(e); };
+const errMsg = (e, what = 'le serveur distant') => { const c = e && e.cause && e.cause.code; return c === 'ECONNREFUSED' ? 'connexion refusée (adresse ou port incorrect ?)' : c === 'ENOTFOUND' || c === 'EAI_AGAIN' ? `adresse introuvable pour ${what} (DNS ou accès internet du serveur ?)` : c === 'ETIMEDOUT' || c === 'UND_ERR_CONNECT_TIMEOUT' || (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) ? `délai dépassé : ${what} ne répond pas` : c ? `${e.message} (${c})` : (e && e.message) || 'erreur inconnue'; };
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
 async function jeeRead(id) {
   let rpcErr = null;
