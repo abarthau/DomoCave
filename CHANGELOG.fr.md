@@ -6,6 +6,9 @@ Les changements notables de DomoCave sont listés ici (traduction française de 
 
 ## [Unreleased]
 
+### 🎨 Interface
+- Un vrai `favicon.ico` (16, 32, 48 px) et des icônes PNG sont maintenant servis : les outils qui ne lisent pas le logo SVG (téléchargement de favicon de KeePass, favoris, anciens navigateurs) trouvent le logo DomoCave.
+
 ## [0.3.0] - 🍷 DomoCave v0.3.0
 
 Cette version ajoute la suggestion d'emplacement au rangement, une benne à verre plus claire, une sécurité renforcée (blocage progressif des connexions, politique de sécurité stricte, fichiers embarqués au lieu d'être chargés depuis internet) et les corrections des alertes CodeQL. Pensez à faire une sauvegarde complète avant de mettre à jour.

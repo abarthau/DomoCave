@@ -6,6 +6,9 @@ All notable changes to DomoCave are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### 🎨 Interface
+- A real `favicon.ico` (16, 32, 48 px) and PNG icons are now served, so tools that cannot read an SVG logo (KeePass favicon download, bookmarks, older browsers) find the DomoCave logo.
+
 ## [0.3.0] - 🍷 DomoCave v0.3.0
 
 This version adds spot suggestions when storing a bottle, a clearer glass bin, a stricter security setup (login throttling, strict Content-Security-Policy, files bundled instead of loaded from the internet) and the fixes for the CodeQL alerts. Please make a full backup before upgrading.
