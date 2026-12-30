@@ -29,6 +29,7 @@ Né du mélange de mes passions, le vin, la domotique et les bons repas en famil
 - **Accords mets-vins** : choisissez un plat, DomoCave classe les bouteilles de votre cave et explique pourquoi. Fonctionne hors ligne, sans IA. Une liste de course signale les appellations qui vous manquent.
 - **Carte des vins pour les invités** : un QR code ouvre la carte sur leur téléphone (lecture seule, sans prix) ; ils demandent « quel vin pour ce plat ? », comparent deux vins et en choisissent un. Une carte A4 imprimable est incluse.
 - **Domotique** : température et hygrométrie de la cave via **Jeedom ou Home Assistant**, historique et courbes, **lumière de la cave** et pilotage d'une **clim ou d'un chauffage** depuis le tableau de bord. Un widget s'intègre à vos propres tableaux de bord.
+- **Sauvegarde et mises à jour depuis la domotique** : Jeedom ou Home Assistant peuvent déclencher une sauvegarde, lire la date de la dernière, être prévenus à la fin voir si une mise à jour de DomoCave est disponible et lire des statistiques sur la cave (jeton dédié).
 - **Entretien** : fusion des doublons, contrôle de cohérence, benne à verre, sauvegardes automatiques, copies chiffrées vers un partage réseau (Samba).
 - Interface **française et anglaise**.
 

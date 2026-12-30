@@ -24,6 +24,7 @@
       try {
         const j = await api('/api/jeedom');
         $('#domoProv').value = j.provider || 'jeedom'; domoShow();
+        window.domoApiLoad && window.domoApiLoad();
         $('#jeeUrl').value = j.url || ''; $('#jeeKey').value = ''; $('#jeeKeyState').textContent = j.hasKey ? 'Clé enregistrée (laisser vide pour la conserver)' : '';
         $('#haUrl').value = j.haUrl || ''; $('#haToken').value = ''; $('#haTokenState').textContent = j.hasToken ? 'Jeton enregistré (laisser vide pour le conserver)' : '';
         $('#jeeTemp').value = j.tempId || ''; $('#jeeHum').value = j.humId || ''; $('#haTemp').value = j.tempEnt || ''; $('#haHum').value = j.humEnt || '';

@@ -29,6 +29,7 @@ Born from a passion for wine, home automation and good meals with family and fri
 - **Pairings**: pick a dish and get the best bottles from your cellar, with the reasons. Works offline, no AI needed. A shopping list shows which classic appellations you are missing.
 - **Guest wine list**: share a QR code; guests browse the wines on their phone (read-only, no prices), ask "which wine for this dish?", compare two wines and pick one. A printable A4 wine list is included.
 - **Home automation**: read cellar temperature and humidity from **Jeedom or Home Assistant**, keep the history and curves, switch the **cellar light** on and control an **air conditioner or heater** from the dashboard. A widget can be embedded in your own dashboards.
+- **Backup and updates from your home automation**: Jeedom or Home Assistant can start a backup, read the date of the last one, be notified when it ends see whether a DomoCave update is available and read cellar statistics (dedicated token).
 - **Housekeeping**: duplicate merge, data-quality checks, glass bin, automatic backups, encrypted copies to a network share (Samba).
 - **French and English** interface.
 

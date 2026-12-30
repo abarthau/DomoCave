@@ -31,3 +31,4 @@ scripts/deploy-nas.ps1
 
 # Dossier d attente des fichiers .github (voir scripts/sync-github.bat)
 _github/
+domo.json

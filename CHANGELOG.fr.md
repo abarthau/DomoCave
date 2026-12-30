@@ -6,6 +6,12 @@ Les changements notables de DomoCave sont listés ici (traduction française de 
 
 ## [Unreleased]
 
+### 🏠 Domotique
+- **Sauvegarde et mises à jour depuis Jeedom ou Home Assistant** (Configuration > Domotique) : un jeton dédié (conservé sur le serveur, jamais dans les sauvegardes ni le journal) ouvre deux adresses. `POST /api/domo/backup` lance une sauvegarde (copie sur le disque du serveur, plus Samba si configuré ; `?wait=1` attend la fin et renvoie le résultat). `GET /api/domo/status` renvoie la date de la dernière sauvegarde (`backup.last`), si une sauvegarde est en cours, et `update.available` (une version plus récente existe sur GitHub).
+- **Notification à la fin d'une sauvegarde** (quotidienne, Samba ou demandée) : événement `domocave_backup` et entités `sensor.domocave_last_backup` et `binary_sensor.domocave_update` pour Home Assistant ; commandes virtuelles « info » facultatives (date, OK/ERREUR, indicateur de mise à jour) pour Jeedom. Un bouton de test est fourni. Le YAML et les adresses prêts à copier sont donnés dans les réglages.
+- **Statistiques de la cave** avec le même jeton : `GET /api/domo/stats` renvoie le total, les couleurs, les bouteilles à boire et urgentes, la maturité, les bouteilles non affectées, le remplissage, les ajouts et bouteilles bues sur 30 jours, les millésimes, les principales régions, pays, appellations et producteurs, et le remplissage de chaque casier. Ni prix, ni notes, ni code-barres, ni position des bouteilles ; la valeur estimée n'est ajoutée que si vous cochez l'option. Des capteurs Home Assistant prêts à copier sont fournis.
+- Sans jeton l'API est fermée ; les jetons erronés bloquent temporairement l'adresse ; deux sauvegardes demandées ne peuvent pas se suivre à moins de 30 s. Testé uniquement contre de faux serveurs Home Assistant, Jeedom et GitHub, pas avec de vrais.
+
 ### 🎨 Interface
 - Un vrai `favicon.ico` (16, 32, 48 px) et des icônes PNG sont maintenant servis : les outils qui ne lisent pas le logo SVG (téléchargement de favicon de KeePass, favoris, anciens navigateurs) trouvent le logo DomoCave.
 

@@ -85,6 +85,10 @@ FONCTIONS PRINCIPALES (⚙ Configuration dans l'appli)
 - Sécurité : mot de passe modifiable ; dès le 5e mot de passe erroné, l'adresse concernée est bloquée 30 secondes, puis le délai double à chaque échec (15 minutes au plus). REQUIRE_PASSWORD=1 refuse les autres machines tant qu'aucun mot de passe n'existe.
   Auto-évaluation au regard des recommandations de l'ANSSI (sans certification) : voir SECURITY.fr.md et la page « Sécurité » du wiki.
 - Domotique (ex-Climat) : température et hygrométrie de la cave lues dans Jeedom ou Home Assistant (historique et graphiques sur le tableau de bord), avec commandes de la lumière et de la clim / du chauffage de la cave (réservées à la personne connectée). Home Assistant : adresse, jeton d'accès longue durée et noms d'entités (sensor.…, light.…, climate.…).
+- Sauvegarde et mises à jour depuis la domotique (Configuration > Domotique) : un jeton dédié permet à Jeedom ou Home Assistant de déclencher une sauvegarde
+  (disque du serveur + Samba si configuré), de lire la date de la dernière, d'être prévenu à la fin (événement Home Assistant, commandes virtuelles Jeedom)
+  et de savoir si une mise à jour de DomoCave existe. Adresses : /api/domo/status (lecture), /api/domo/backup (POST ; ?wait=1 attend la fin)
+  et /api/domo/stats (statistiques : total, couleurs, à boire, maturité, remplissage, principales régions… ; sans prix sauf option cochée).
 - IA et API : clés Gemini / Claude / Mistral (enregistrées sur le serveur, jamais dans les sauvegardes), choix du fournisseur. Base de vins Grapeminds (facultatif, clé gratuite sur grapeminds.eu, 250 requêtes par mois) : bouton « Grapeminds » dans « Informations en ligne » de la fiche d'un vin, pour compléter les champs vides ; compteur et limite mensuels réglables.
 - Diagnostic : journaux (niveau réglable, téléchargement), version du serveur.
 - Suggestion d'emplacement : bouton « Proposer un emplacement » à l'ajout, « Suggérer un emplacement » sur la fiche.
@@ -97,6 +101,7 @@ PAGES OUVERTES SANS MOT DE PASSE (réseau local)
 -----------------------------------------------
 - /carte_des_vins.html : carte pour les invités (QR code), sans prix par défaut (option « Prix » dans Configuration > Carte Invité : visible alors par toute personne ayant le lien).
 - /widget.html et /api/widget : widget Jeedom en lecture seule, sans prix ni code-barres.
+- /api/domo/status, /api/domo/backup et /api/domo/stats : réservées à la domotique, accessibles uniquement avec le jeton dédié (fermées tant qu'aucun jeton n'est généré).
 Tout le reste demande le mot de passe. Ne publiez pas ces adresses sur Internet sans protection supplémentaire.
 
 WIDGET JEEDOM

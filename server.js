@@ -225,7 +225,7 @@ function dailyBackup() {
   try {
     const today = new Date().toISOString().slice(0, 10);
     if (fs.existsSync(BK_DIR) && fs.readdirSync(BK_DIR).some(f => (f.startsWith('domocave-quotidienne-' + today) || f.startsWith('cavino-quotidienne-' + today) || f.startsWith('ma-cave-quotidienne-' + today)))) return;
-    snapshot('quotidienne', SET.keepBackups);
+    const f = snapshot('quotidienne', SET.keepBackups); BKLAST = { kind: 'quotidienne', ok: true, at: new Date().toISOString(), file: f, error: '', samba: null }; notifyDomo({ kind: 'quotidienne', ok: true, at: Date.now(), file: f }).catch(() => {});
   } catch (e) { log('error', 'Sauvegarde quotidienne impossible : ' + e.message); }
 }
 
@@ -874,10 +874,126 @@ async function smbAuto() {          // chaque jour, une copie part sur le partag
   smbBusy = true; SMB.lastTry = Date.now(); log('info', 'Samba : envoi automatique quotidien (' + today + ')');
   try {
     const r = await smbSend('quotidienne');
-    if (r.ok) { SMB.lastOk = Date.now(); SMB.lastDay = today; SMB.lastFile = r.name; SMB.lastPath = r.path; SMB.lastErr = ''; log('info', 'Sauvegarde Samba envoyée : ' + r.path + (r.pruned ? ` (${r.pruned} ancienne(s) supprimée(s))` : '')); }
-    else { SMB.lastErr = r.error; log('warn', 'Sauvegarde Samba impossible : ' + r.error); }
+    if (r.ok) { SMB.lastOk = Date.now(); SMB.lastDay = today; SMB.lastFile = r.name; SMB.lastPath = r.path; SMB.lastErr = ''; log('info', 'Sauvegarde Samba envoyée : ' + r.path + (r.pruned ? ` (${r.pruned} ancienne(s) supprimée(s))` : '')); notifyDomo({ kind: 'samba', ok: true, at: Date.now(), file: r.name, samba: { ok: true, path: r.path } }).catch(() => {}); }
+    else { SMB.lastErr = r.error; log('warn', 'Sauvegarde Samba impossible : ' + r.error); notifyDomo({ kind: 'samba', ok: false, at: Date.now(), error: r.error, samba: { ok: false, error: r.error } }).catch(() => {}); }
   } catch (e) { SMB.lastErr = e.message; log('error', 'Sauvegarde Samba : ' + e.message); }
   finally { smbBusy = false; try { saveSmb(); } catch {} }
+}
+/* « À boire » : fenêtre de dégustation lue dans la fiche (années), état de maturité pour une année donnée */
+const winOf = b => { const y = String(b.window || '').match(/(19|20)\d\d/g); return y ? { from: +y[0], to: +y[y.length - 1] } : null; };
+const matOf = (b, yr) => { const t = String(b.window || ''), ys = (t.match(/\b(19|20)\d{2}\b/g) || []).map(Number); if (!ys.length) return 'unk'; let lo, hi; if (ys.length >= 2) { lo = Math.min(...ys); hi = Math.max(...ys); } else if (/avant|jusqu/i.test(t)) { lo = 0; hi = ys[0]; } else if (/depuis|partir|apr[eè]s|d[eè]s/i.test(t)) { lo = ys[0]; hi = 9999; } else lo = hi = ys[0]; if (yr < lo) return 'wait'; if (yr > hi) return 'past'; if (hi < 9999 && hi - yr <= 1) return 'soon'; return (hi - lo >= 4 && hi < 9999 && lo > 0 && Math.abs(yr - (lo + hi) / 2) <= (hi - lo) / 6) ? 'peak' : 'now'; };
+const parsePrice = v => {
+  const t = String(v ?? '').replace(/[\s\u00a0\u202f](?=\d{3}(?!\d))/g, ''), m = t.match(/\d+(?:[.,]\d+)*/);
+  if (!m) return 0; let s = m[0];
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, ''); else s = s.replace(',', '.');
+  const n = parseFloat(s); return Number.isFinite(n) ? n : 0;
+};
+const priceOf = b => parsePrice(b.price) || (parsePrice(b.priceMin) && parsePrice(b.priceMax) ? (parsePrice(b.priceMin) + parsePrice(b.priceMax)) / 2 : parsePrice(b.priceMin) || parsePrice(b.priceMax));
+
+/* Statistiques de la cave pour la domotique (GET /api/domo/stats). Pas de prix, d'emplacement précis, de notes ni de code-barres ; la valeur estimée n'est donnée que si l'option est cochée. */
+function cellarStats() {
+  const yr = new Date().getFullYear(), inn = db.bottles.filter(b => b.status === 'in'), n = inn.length, d30 = Date.now() - 30 * 864e5;
+  const colors = { rouge: 0, blanc: 0, rose: 0, effervescent: 0, autre: 0 }; for (const b of inn) colors[b.color === 'rosé' ? 'rose' : b.color in colors ? b.color : 'autre']++;
+  const maturity = { wait: 0, now: 0, peak: 0, soon: 0, past: 0, unk: 0 }; for (const b of inn) maturity[matOf(b, yr)]++;
+  const top = (fn, k = 10) => { const m = new Map(); for (const b of inn) { const v = String(fn(b) || '').trim(); if (v) m.set(v, (m.get(v) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, k).map(([name, count]) => ({ name, count })); };
+  const years = inn.map(b => parseInt(b.vintage, 10)).filter(y => y >= 1800 && y <= yr + 1).sort((a, b) => a - b);
+  const slots = db.racks.reduce((t, r) => t + r.rows * r.cols, 0), placed = inn.filter(b => b.rack != null).length;
+  const win = inn.map(winOf).filter(Boolean);
+  const o = {
+    updated: new Date().toISOString(), total: n, colors,
+    toDrink: win.filter(w => w.from <= yr && yr <= w.to).length, urgent: win.filter(w => w.to <= yr + 1).length, maturity,
+    unplaced: n - placed, slots, fillPct: slots ? Math.round(placed / slots * 100) : 0,
+    added30: inn.filter(b => Date.parse(b.addedAt) > d30).length, drunk30: db.bottles.filter(b => b.status === 'drunk' && Date.parse(b.drunkAt) > d30).length, drunkTotal: db.bottles.filter(b => b.status === 'drunk').length,
+    vintage: { oldest: years[0] || null, newest: years[years.length - 1] || null, median: years.length ? years[Math.floor(years.length / 2)] : null },
+    regions: top(b => b.region), countries: top(b => b.country), appellations: top(b => b.appellation), producers: top(b => b.producer, 5),
+    racks: db.racks.map(r => ({ name: r.name, bottles: inn.filter(b => b.rack === r.id).length, slots: r.rows * r.cols })),
+  };
+  if (DOMO.statsValue) { const pr = inn.map(priceOf).filter(x => x > 0), sum = pr.reduce((a, b) => a + b, 0); o.value = { estimated: Math.round(sum), priced: pr.length, withoutPrice: n - pr.length, average: pr.length ? Math.round(sum / pr.length * 100) / 100 : 0, currency: 'EUR' }; }
+  return o;
+}
+
+/* ---------- API pour la domotique (Jeedom, Home Assistant) : déclencher une sauvegarde, lire son état, être prévenu, savoir si une mise à jour existe ----------
+   Jeton dédié (domo.json, mode 0600), distinct de celui du widget : il peut déclencher une sauvegarde. Sans jeton défini, l'API est fermée. */
+const DOMO_FILE = path.join(DATA_DIR, 'domo.json');
+let DOMO = { token: '', notify: true, statsValue: false, haEvent: 'domocave_backup', jeeLastId: '', jeeDoneId: '', jeeUpdateId: '' };
+try { Object.assign(DOMO, JSON.parse(fs.readFileSync(DOMO_FILE, 'utf8'))); } catch {}
+const saveDomo = () => writeAtomic(DOMO_FILE, DOMO, 0o600);
+const domoTokenOk = req => {
+  if (!DOMO.token) return false;
+  const h = String(req.headers.authorization || ''), q = new URL(req.url, 'http://x').searchParams.get('t');
+  const given = h.startsWith('Bearer ') ? h.slice(7).trim() : String(req.headers['x-domocave-token'] || q || '');
+  return given.length > 0 && crypto.timingSafeEqual(sha(given), sha(DOMO.token));
+};
+const lastLocalBackup = () => {
+  let best = null;
+  try { for (const f of fs.readdirSync(BK_DIR)) { if (!/^(?:domocave|cavino|ma-cave)-(?:quotidienne|manuelle|domotique)-/.test(f)) continue; const t = fs.statSync(path.join(BK_DIR, f)).mtimeMs; if (!best || t > best.t) best = { t, file: f }; } } catch {}
+  return best;
+};
+let BKLAST = null, BKRUN = null;   // BKLAST : résultat de la dernière sauvegarde lancée depuis la domotique ou terminée depuis le démarrage ; BKRUN : promesse en cours
+const iso = t => t ? new Date(t).toISOString() : null;
+async function domoStatus(withUpdate) {
+  const loc = lastLocalBackup(), smbT = SMB.lastOk || 0, last = Math.max(loc ? loc.t : 0, smbT) || 0;
+  let update = null;
+  if (withUpdate) { try { const d = await checkUpdate(false); update = { available: !!d.newer, latest: d.latest, current: d.current, url: d.url, checkedAt: iso(d.checkedAt) }; } catch (e) { update = { available: null, current: APP_VERSION, error: errMsg(e, 'GitHub') }; } }
+  return {
+    app: 'domocave', version: APP_VERSION, bottles: db.bottles.filter(b => b.status === 'in').length,
+    backup: {
+      last: iso(last), lastTs: last ? Math.round(last / 1000) : 0, ageHours: last ? Math.round((Date.now() - last) / 36e5 * 10) / 10 : null, running: !!BKRUN,
+      lastFile: last && loc && loc.t === last ? loc.file : (smbT === last ? SMB.lastFile || '' : ''),
+      local: { last: iso(loc && loc.t), file: loc ? loc.file : '' },
+      samba: { configured: smbReady(SMB), last: iso(SMB.lastOk), error: SMB.lastErr || '' },
+      lastRun: BKLAST,
+    },
+    update,
+  };
+}
+const jeeStamp = () => { try { return new Date().toLocaleString('sv-SE', { timeZone: JEE.tz || 'Europe/Paris' }); } catch { return new Date().toISOString().replace('T', ' ').slice(0, 19); } };
+async function jeeSetVirtual(id, value) {
+  const r = await fetch(jeeBase() + '/core/api/jeeApi.php', { method: 'POST', signal: AbortSignal.timeout(20000), headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ apikey: JEE.apikey, type: 'virtual', id: String(id), value: String(value) }) });
+  const t = (await r.text()).trim();
+  if (!r.ok) throw new Error('Jeedom a répondu HTTP ' + r.status);
+  if (/error|invalid|erreur/i.test(t) && t.length < 200) throw new Error('Jeedom : ' + t.slice(0, 100));
+}
+/* Prévient la domotique : événement Home Assistant (+ deux entités d'état) ou commandes virtuelles Jeedom. Ne lève jamais d'erreur : renvoie le détail par cible. */
+async function notifyDomo(r, force) {
+  const out = [];
+  if (!force && !DOMO.notify) return out;
+  if (!domoCreds()) return out;
+  let upd = null; try { upd = await checkUpdate(false); } catch {}
+  const when = r.at || Date.now(), name = domoName();
+  const step = async (label, fn) => { try { await fn(); out.push({ target: label, ok: true }); } catch (e) { const m = errMsg(e, name); out.push({ target: label, ok: false, error: m }); log('warn', `Notification ${name} (${label}) : ${m}`); } };
+  if (isHA()) {
+    const ev = /^[a-z0-9_]{1,60}$/.test(DOMO.haEvent) ? DOMO.haEvent : 'domocave_backup';
+    await step('événement ' + ev, () => haReq('POST', '/api/events/' + ev, { ok: !!r.ok, kind: r.kind, file: r.file || '', at: iso(when), samba: r.samba || null, error: r.error || '', test: r.kind === 'test' }));
+    if (r.kind !== 'test' && r.ok) await step('sensor.domocave_last_backup', () => haReq('POST', '/api/states/sensor.domocave_last_backup', { state: iso(when), attributes: { friendly_name: 'DomoCave dernière sauvegarde', device_class: 'timestamp', file: r.file || '' } }));
+    if (upd) await step('binary_sensor.domocave_update', () => haReq('POST', '/api/states/binary_sensor.domocave_update', { state: upd.newer ? 'on' : 'off', attributes: { friendly_name: 'DomoCave mise à jour disponible', device_class: 'update', current: APP_VERSION, latest: upd.latest || '' } }));
+  } else {
+    if (DOMO.jeeLastId && r.kind !== 'test' && r.ok) await step('dernière sauvegarde (' + DOMO.jeeLastId + ')', () => jeeSetVirtual(DOMO.jeeLastId, jeeStamp()));
+    if (DOMO.jeeDoneId) await step('sauvegarde terminée (' + DOMO.jeeDoneId + ')', () => jeeSetVirtual(DOMO.jeeDoneId, (r.kind === 'test' ? 'TEST ' : r.ok ? 'OK ' : 'ERREUR ') + jeeStamp() + (r.ok ? '' : ' ' + String(r.error || '').slice(0, 80))));
+    if (DOMO.jeeUpdateId && upd) await step('mise à jour disponible (' + DOMO.jeeUpdateId + ')', () => jeeSetVirtual(DOMO.jeeUpdateId, upd.newer ? 1 : 0));
+  }
+  return out;
+}
+/* Sauvegarde complète demandée par la domotique : copie sur le disque du serveur + envoi sur le partage Samba s'il est configuré. Une seule à la fois. */
+function runDomoBackup() {
+  if (BKRUN) return BKRUN;
+  BKRUN = (async () => {
+    const r = { kind: 'domotique', ok: true, at: Date.now(), file: '', error: '', samba: null };
+    try { r.file = snapshot('domotique', SET.keepBackups); } catch (e) { r.ok = false; r.error = 'copie locale impossible : ' + errMsg(e, 'le disque'); log('error', 'Sauvegarde (domotique) : ' + r.error); }
+    if (smbReady(SMB)) {
+      if (smbBusy) r.samba = { ok: false, error: 'un envoi Samba est déjà en cours' };
+      else { smbBusy = true; SMB.lastTry = Date.now(); try {
+        const x = await smbSend('domotique');
+        if (x.ok) { SMB.lastOk = Date.now(); SMB.lastFile = x.name; SMB.lastPath = x.path; SMB.lastErr = ''; r.samba = { ok: true, path: x.path }; } else { SMB.lastErr = x.error; r.samba = { ok: false, error: x.error }; }
+      } catch (e) { SMB.lastErr = e.message; r.samba = { ok: false, error: e.message }; } finally { smbBusy = false; try { saveSmb(); } catch {} } }
+      if (!r.samba.ok) { r.ok = false; r.error = (r.error ? r.error + ' ; ' : '') + 'Samba : ' + r.samba.error; }
+    }
+    r.ms = Date.now() - r.at; BKLAST = { ...r, at: iso(r.at) };
+    log(r.ok ? 'info' : 'warn', 'Sauvegarde demandée par la domotique : ' + (r.ok ? 'terminée' : 'ÉCHEC (' + r.error + ')'), { fichier: r.file, samba: r.samba ? (r.samba.ok ? 'ok' : 'échec') : 'non configuré', ms: r.ms });
+    r.notified = await notifyDomo(r);
+    return r;
+  })().finally(() => { BKRUN = null; });
+  return BKRUN;
 }
 /* Nettoyage strict des champs : ils finissent dans la ligne de commande de smbclient (jamais dans un shell) */
 function smbClean(b, base) {
@@ -1006,8 +1122,6 @@ http.createServer(async (req, res) => {
   // prénom de l'invité retrouvé (mots entiers, sans accents) dans les notes d'une bouteille : sert à « lier » un vin à l'invité
   const NN = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/[^a-z0-9]+/g, ' ').trim();
   const notesMention = (b, nameN) => nameN.length >= 3 && (' ' + NN(b.notes) + ' ').includes(' ' + nameN + ' ');
-  // maturité d'une bouteille (même règle que le tableau de bord) pour les statistiques de la carte
-  const matOf = (b, yr) => { const t = String(b.window || ''), ys = (t.match(/\b(19|20)\d{2}\b/g) || []).map(Number); if (!ys.length) return 'unk'; let lo, hi; if (ys.length >= 2) { lo = Math.min(...ys); hi = Math.max(...ys); } else if (/avant|jusqu/i.test(t)) { lo = 0; hi = ys[0]; } else if (/depuis|partir|apr[eè]s|d[eè]s/i.test(t)) { lo = ys[0]; hi = 9999; } else lo = hi = ys[0]; if (yr < lo) return 'wait'; if (yr > hi) return 'past'; if (hi < 9999 && hi - yr <= 1) return 'soon'; return (hi - lo >= 4 && hi < 9999 && lo > 0 && Math.abs(yr - (lo + hi) / 2) <= (hi - lo) / 6) ? 'peak' : 'now'; };
   // statistiques agrégées pour la carte des invités : uniquement des totaux par catégorie (jamais de prix, d'emplacement ni de nom de vin) ; seules les rubriques cochées sont calculées
   const menuStats = cfg => {
     const o = cfg.opts, want = ['stTotal', 'stColor', 'stMat', 'stVintage', 'stRegion', 'stAppell', 'stGrape', 'stCountry'].filter(k => o[k]); if (!want.length) return null;
@@ -1102,16 +1216,17 @@ http.createServer(async (req, res) => {
     if (!same) { secLog('warn', `Requête refusée (origine ${req.headers.origin}) : ${req.method} ${p}`, { ip: cip }); res.writeHead(403, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify({ error: 'Origine non autorisée' })); }
   }
   if (REQUIRE_PW && !hasPassword() && p !== '/healthz' && !/^(127\.|::1$)/.test(cip)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('DomoCave exige un mot de passe (REQUIRE_PASSWORD=1) : définissez-le depuis le PC qui héberge l\'appli (Configuration > Profil et sécurité) ou avec CAVE_PASSWORD.'); }
-  const fw = !guest && hasPassword() ? failWait(cip) : 0;
+  const domoRoute = p === '/api/domo/status' || p === '/api/domo/backup' || p === '/api/domo/stats';   // API domotique : protégée par son propre jeton, pas par le mot de passe de l'application
+  const fw = (!guest && hasPassword()) || domoRoute ? failWait(cip) : 0;
   if (fw) { res.writeHead(429, { 'Retry-After': String(fw), 'Content-Type': 'text/plain; charset=utf-8' }); return res.end(waitMsg()); }
-  if (!guest && !authOk(req)) {
+  if (!guest && !domoRoute && !authOk(req)) {
     const presented = !!req.headers.authorization;   // seuls les identifiants réellement présentés et refusés comptent comme échec
     if (presented) { failAdd(cip); await new Promise(r => setTimeout(r, 400 + failDelay())); }
     if (req.method === 'GET' && !p.startsWith('/api/') && /text\/html/.test(req.headers.accept || '')) { res.writeHead(302, { Location: '/login.html?next=' + encodeURIComponent(req.url.slice(0, 200)) }); return res.end(); }
     const hd = { 'Content-Type': 'text/plain; charset=utf-8' }; if (!/Mozilla/i.test(req.headers['user-agent'] || '')) hd['WWW-Authenticate'] = 'Basic realm="DomoCave", charset="UTF-8"';   // les navigateurs passent par la page de connexion, pas par la boîte native
     res.writeHead(401, hd); return res.end('Mot de passe requis');
   }
-  if (!guest) FAILS.delete(cip);
+  if (!guest && !domoRoute) FAILS.delete(cip);
   const send = (c, o) => { res.writeHead(c, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
   const t0 = Date.now(), ip = (req.socket.remoteAddress || '').replace('::ffff:', '');
   res.on('finish', () => {
@@ -1121,6 +1236,24 @@ http.createServer(async (req, res) => {
   });
   try {
     if (p.startsWith('/api/')) {
+      if (domoRoute) {
+        if (!['GET', 'POST'].includes(req.method)) return send(405, { error: 'Méthode non autorisée' });
+        if (!DOMO.token) return send(403, { error: "L'API domotique est désactivée : générez un jeton dans Configuration > Domotique." });
+        if (!domoTokenOk(req)) { failAdd(cip); secLog('warn', 'API domotique : jeton manquant ou incorrect', { ip: cip, chemin: p }); await new Promise(r => setTimeout(r, 400 + failDelay())); return send(401, { error: 'Jeton manquant ou incorrect (en-tête « Authorization: Bearer … » ou paramètre ?t=).' }); }
+        FAILS.delete(cip);
+        const q = new URL(req.url, 'http://x').searchParams;
+        if (p === '/api/domo/status') return send(200, await domoStatus(q.get('update') !== '0'));
+        if (p === '/api/domo/stats') { res.setHeader('Cache-Control', 'no-store'); return send(200, cellarStats()); }
+        // p === '/api/domo/backup' : lance la sauvegarde ; ?wait=1 attend la fin (120 s au plus) et renvoie le résultat
+        if (BKRUN) { if (q.get('wait') !== '1') return send(202, { started: false, running: true }); }
+        else if (BKLAST && BKLAST.kind === 'domotique' && Date.now() - Date.parse(BKLAST.at) < 30e3) return send(429, { error: 'Une sauvegarde vient d\'être faite (moins de 30 s) : réessayez plus tard.', last: BKLAST.at });
+        log('info', 'Sauvegarde demandée par la domotique', { ip: cip });
+        const job = runDomoBackup();
+        if (q.get('wait') !== '1') { job.catch(() => {}); return send(202, { started: true, running: true }); }
+        const r = await Promise.race([job, new Promise(ok => setTimeout(() => ok(null), 120e3))]);
+        if (!r) return send(202, { started: true, running: true, note: 'toujours en cours après 120 s' });
+        return send(r.ok ? 200 : 502, { ok: r.ok, file: r.file, error: r.error, samba: r.samba, at: iso(r.at), notified: r.notified });
+      }
       if (req.method === 'POST' && (p === '/api/menu/pick' || p === '/api/menu/me' || p === '/api/login') && !(Number(req.headers['content-length']) > 0 && Number(req.headers['content-length']) <= 2000)) return send(413, { error: 'Requête invalide' });
       const body = ['POST', 'PUT'].includes(req.method) ? await readBody(req) : {};
       let m;
@@ -1314,8 +1447,8 @@ http.createServer(async (req, res) => {
         smbBusy = true; SMB.lastTry = Date.now(); log('info', 'Samba : envoi manuel demandé');
         try {
           const r = await smbSend('manuelle');
-          if (!r.ok) { SMB.lastErr = r.error; saveSmb(); log('warn', 'Sauvegarde Samba impossible : ' + r.error); return send(502, { error: r.error }); }
-          SMB.lastOk = Date.now(); SMB.lastFile = r.name; SMB.lastPath = r.path; SMB.lastErr = ''; saveSmb(); log('info', 'Sauvegarde Samba envoyée : ' + r.path + (r.pruned ? ` (${r.pruned} ancienne(s) supprimée(s))` : '')); return send(200, { ok: true, file: r.name, path: r.path, dir: r.dir, pruned: r.pruned });
+          if (!r.ok) { SMB.lastErr = r.error; saveSmb(); log('warn', 'Sauvegarde Samba impossible : ' + r.error); notifyDomo({ kind: 'samba', ok: false, at: Date.now(), error: r.error, samba: { ok: false, error: r.error } }).catch(() => {}); return send(502, { error: r.error }); }
+          SMB.lastOk = Date.now(); SMB.lastFile = r.name; SMB.lastPath = r.path; SMB.lastErr = ''; saveSmb(); log('info', 'Sauvegarde Samba envoyée : ' + r.path + (r.pruned ? ` (${r.pruned} ancienne(s) supprimée(s))` : '')); notifyDomo({ kind: 'samba', ok: true, at: Date.now(), file: r.name, samba: { ok: true, path: r.path } }).catch(() => {}); return send(200, { ok: true, file: r.name, path: r.path, dir: r.dir, pruned: r.pruned });
         } finally { smbBusy = false; }
       }
       if (p === '/api/smb/install' && req.method === 'POST') {
@@ -1380,6 +1513,22 @@ http.createServer(async (req, res) => {
         if (next.length < 10) return send(400, { error: 'Le nouveau mot de passe doit faire au moins 10 caractères (une phrase simple convient très bien).' });
         const salt = crypto.randomBytes(16); writeAuth({ salt: salt.toString('hex'), hash: scrypt(next, salt).toString('hex'), changedAt: new Date().toISOString() });
         SESS = {}; saveSess(); issueSession(req, res, true); secLog('info', 'Mot de passe modifié : toutes les sessions ont été fermées', { ip: cip }); return send(200, { ok: true, protected: true });
+      }
+      if (p === '/api/domo-cfg' && req.method === 'GET') return send(200, { token: DOMO.token, notify: DOMO.notify, statsValue: DOMO.statsValue, haEvent: DOMO.haEvent, jeeLastId: DOMO.jeeLastId, jeeDoneId: DOMO.jeeDoneId, jeeUpdateId: DOMO.jeeUpdateId, provider: JEE.provider, canNotify: domoCreds(), last: BKLAST });
+      if (p === '/api/domo-cfg' && req.method === 'POST') {
+        const idv = v => String(v ?? '').replace(/\D/g, '').slice(0, 9);
+        if (body.token === 'new') DOMO.token = crypto.randomBytes(18).toString('hex'); else if (body.token === '') DOMO.token = '';
+        if (body.notify !== undefined) DOMO.notify = !!body.notify;
+        if (body.statsValue !== undefined) DOMO.statsValue = !!body.statsValue;
+        if (body.haEvent !== undefined) { const v = String(body.haEvent).trim().toLowerCase(); if (!/^[a-z0-9_]{1,60}$/.test(v)) return send(400, { error: "Nom d'événement invalide : lettres minuscules, chiffres et _ (60 caractères au plus)." }); DOMO.haEvent = v; }
+        for (const k of ['jeeLastId', 'jeeDoneId', 'jeeUpdateId']) if (body[k] !== undefined) DOMO[k] = idv(body[k]);
+        saveDomo(); secLog('info', 'API domotique : réglages modifiés', { jeton: !!DOMO.token, notifications: DOMO.notify, ip: cip });
+        return send(200, { ok: true, token: DOMO.token, notify: DOMO.notify, statsValue: DOMO.statsValue, haEvent: DOMO.haEvent, jeeLastId: DOMO.jeeLastId, jeeDoneId: DOMO.jeeDoneId, jeeUpdateId: DOMO.jeeUpdateId });
+      }
+      if (p === '/api/domo-cfg/test' && req.method === 'POST') {
+        if (!domoCreds()) return send(400, { error: "Renseignez d'abord l'adresse et la clé (ou le jeton) de votre domotique ci-dessus, puis enregistrez." });
+        const res2 = await notifyDomo({ kind: 'test', ok: true, at: Date.now() }, true);
+        return send(200, { ok: res2.length > 0 && res2.every(x => x.ok), results: res2, none: res2.length === 0 });
       }
       if (p === '/api/security' && req.method === 'GET') {
         const lan = !/^(127\.0\.0\.1|localhost|::1)$/.test(HOST);
@@ -1640,8 +1789,8 @@ http.createServer(async (req, res) => {
         if (SET.sec.widgetToken) { const t = String(new URL(req.url, 'http://x').searchParams.get('t') || ''), a = sha(t), b = sha(SET.sec.widgetToken); if (!crypto.timingSafeEqual(a, b)) return send(403, { error: 'Jeton du widget manquant ou incorrect.' }); }   // pour Jeedom (widget, scénarios) : lecture seule, sans prix ni code-barres
         const inn = db.bottles.filter(b => b.status === 'in'), yr = new Date().getFullYear(), colors = { rouge: 0, blanc: 0, 'rosé': 0, effervescent: 0, autre: 0 };
         for (const b of inn) colors[b.color in colors ? b.color : 'autre']++;
-        const win = b => { const y = String(b.window || '').match(/(19|20)\d\d/g); return y ? { from: +y[0], to: +y[y.length - 1] } : null; };
-        const mat = b => { const t = String(b.window || ''), ys = (t.match(/\b(19|20)\d{2}\b/g) || []).map(Number); if (!ys.length) return 'unk'; let lo, hi; if (ys.length >= 2) { lo = Math.min(...ys); hi = Math.max(...ys); } else if (/avant|jusqu/i.test(t)) { lo = 0; hi = ys[0]; } else if (/depuis|partir|apr[eè]s|d[eè]s/i.test(t)) { lo = ys[0]; hi = 9999; } else lo = hi = ys[0]; if (yr < lo) return 'wait'; if (yr > hi) return 'past'; if (hi < 9999 && hi - yr <= 1) return 'soon'; return (hi - lo >= 4 && hi < 9999 && lo > 0 && Math.abs(yr - (lo + hi) / 2) <= (hi - lo) / 6) ? 'peak' : 'now'; };
+        const win = winOf;
+        const mat = b => matOf(b, yr);
         const matCount = { now: 0, peak: 0, soon: 0, past: 0, wait: 0, unk: 0 }; for (const b of inn) if (b.rack != null) matCount[mat(b)]++;
         const cell = b => ({ m: mat(b), i: b.id, r: b.row, c: b.col, n: b.name || '', v: b.vintage || '', k: b.color || '', p: b.producer || '', a: b.appellation || b.region || '' });
         const racks = db.racks.map(r => ({ id: r.id, name: r.name, rows: r.rows, cols: r.cols, stack: !!r.stack, count: inn.filter(b => b.rack === r.id).length, slots: inn.filter(b => b.rack === r.id).map(cell) }));

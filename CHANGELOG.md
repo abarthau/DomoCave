@@ -6,6 +6,12 @@ All notable changes to DomoCave are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### 🏠 Home automation
+- **Backup and updates from Jeedom or Home Assistant** (Configuration > Home automation): a dedicated token (stored on the server, never in backups or the log) opens two addresses. `POST /api/domo/backup` starts a backup (copy on the server disk, plus Samba if configured; `?wait=1` waits for the end and returns the result). `GET /api/domo/status` returns the date of the last backup (`backup.last`), whether one is running, and `update.available` (a newer release exists on GitHub).
+- **Notification when a backup ends** (daily, Samba or requested): an event `domocave_backup` plus the entities `sensor.domocave_last_backup` and `binary_sensor.domocave_update` for Home Assistant; optional virtual "info" commands (date, OK/ERROR, update flag) for Jeedom. A test button is provided. Ready-to-copy YAML and addresses are given in the settings.
+- **Cellar statistics** with the same token: `GET /api/domo/stats` returns the total, colours, bottles to drink and urgent, maturity, unplaced bottles, rack fill, bottles added and drunk over 30 days, vintages, top regions, countries, appellations and producers, and each rack's fill. No price, note, barcode or slot position is sent; the estimated value is added only if you tick the option. Ready-to-copy Home Assistant sensors are provided.
+- Without a token the API is closed; wrong tokens block the address temporarily; two requested backups cannot follow each other within 30 s. Tested against fake Home Assistant, Jeedom and GitHub servers only, not with real ones.
+
 ### 🎨 Interface
 - A real `favicon.ico` (16, 32, 48 px) and PNG icons are now served, so tools that cannot read an SVG logo (KeePass favicon download, bookmarks, older browsers) find the DomoCave logo.
 

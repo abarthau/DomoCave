@@ -85,6 +85,10 @@ MAIN FEATURES (⚙ Configuration in the app)
 - Security: changeable password; from the 5th wrong password, the address concerned is blocked for 30 seconds, then the delay doubles with each failure (15 minutes at most). REQUIRE_PASSWORD=1 refuses other machines until a password exists.
   Self-assessment against ANSSI recommendations (not a certification): see SECURITY.md and the wiki page "Security".
 - Home automation (formerly Climate): cellar temperature and humidity read from Jeedom or Home Assistant (history and charts on the dashboard), with cellar light and air conditioning / heating controls (reserved for the signed-in person). Home Assistant: address, long-lived access token and entity names (sensor.…, light.…, climate.…).
+- Backup and updates from your home automation (Configuration > Home automation): a dedicated token lets Jeedom or Home Assistant start a backup
+  (server disk + Samba if configured), read the date of the last one, be notified when it ends (Home Assistant event, Jeedom virtual commands)
+  and know whether a DomoCave update exists. Addresses: /api/domo/status (read), /api/domo/backup (POST; ?wait=1 waits for the end)
+  and /api/domo/stats (statistics: total, colours, to drink, maturity, fill, top regions…; no price unless the option is ticked).
 - AI and API: Gemini / Claude keys (stored on the server, never in backups), provider choice. Grapeminds wine database (optional, free key at grapeminds.eu, 250 requests per month): "Grapeminds" button in "Online information" of a wine sheet, to fill the empty fields; adjustable monthly counter and limit.
 - Diagnostics: logs (adjustable level, download), server version.
 - Spot suggestion: "Suggest a spot" button when adding a bottle, "Suggest a spot" on the wine sheet.
@@ -97,6 +101,7 @@ PAGES OPEN WITHOUT A PASSWORD (local network)
 ---------------------------------------------
 - /carte_des_vins.html: guest wine list (QR code), without prices by default ("Prices" option in Configuration > Guest list: then visible to anyone with the link).
 - /widget.html and /api/widget: read-only Jeedom widget, without prices or barcodes.
+- /api/domo/status, /api/domo/backup and /api/domo/stats: for home automation only, reachable only with the dedicated token (closed until a token is generated).
 Everything else requires the password. Do not publish these addresses on the Internet without extra protection.
 
 JEEDOM WIDGET

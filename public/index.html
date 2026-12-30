@@ -278,6 +278,30 @@
   <p><b>Historique déjà présent dans votre domotique</b><br><small class="muted">Importe les mesures passées (moyennes horaires) pour remplir les courbes dès le début.</small></p>
   <p><label>Importer les <input type="number" id="jeeDays" min="1" max="365" value="30" class="w5"> derniers jours</label> <button type="button" id="jeeImp">Importer l'historique</button></p>
   <p id="jeeMsg" role="status" class="muted"></p>
+  <fieldset class="aibox" id="dmBox"><legend>Sauvegarde et mises à jour, depuis la domotique</legend>
+    <p class="muted mt0">Permet à Jeedom ou Home Assistant de déclencher une sauvegarde, de lire la date de la dernière, d'être prévenu quand elle est terminée, de savoir si une mise à jour de DomoCave est disponible et de lire des statistiques sur la cave. L'accès se fait avec un jeton dédié : sans jeton, rien n'est accessible.</p>
+    <p>Jeton : <code id="dmTok">aucun</code> <button type="button" id="dmTokNew">Générer</button> <button type="button" id="dmTokDel" hidden>Retirer</button><br><small class="muted">Il donne le droit de lancer une sauvegarde et de lire l'état et les statistiques, rien d'autre. À garder pour votre domotique (ne le publiez pas).</small></p>
+    <p><label><input type="checkbox" id="dmNotify"> Prévenir ma domotique à la fin d'une sauvegarde (quotidienne, Samba ou demandée)</label></p>
+    <p><label><input type="checkbox" id="dmStatsValue"> Inclure la valeur estimée de la cave dans les statistiques (sinon aucun prix n'est transmis)</label></p>
+    <div data-prov="jeedom">
+      <p class="muted"><small>Commandes virtuelles de type « info » que DomoCave met à jour (facultatif, laissez vide pour ne pas l'utiliser). Dans Jeedom : plugin Virtuel, créez les commandes puis copiez leur identifiant.</small></p>
+      <p class="jeerow"><label>ID : date de la dernière sauvegarde<br><input type="text" inputmode="numeric" id="dmJLast" placeholder="ex. 1301"></label> <label>ID : sauvegarde terminée (OK ou ERREUR + date)<br><input type="text" inputmode="numeric" id="dmJDone" placeholder="ex. 1302"></label> <label>ID : mise à jour disponible (1 ou 0)<br><input type="text" inputmode="numeric" id="dmJUpd" placeholder="ex. 1303"></label></p>
+    </div>
+    <div data-prov="ha" hidden>
+      <p><label>Nom de l'événement envoyé à la fin d'une sauvegarde<br><input type="text" id="dmHEvent" maxlength="60" placeholder="domocave_backup" autocomplete="off"></label><br><small class="muted">DomoCave envoie aussi les entités « sensor.domocave_last_backup » et « binary_sensor.domocave_update ».</small></p>
+    </div>
+    <p><button type="button" class="primary" id="dmSave">Enregistrer</button> <button type="button" id="dmTest">Tester la notification</button> <span id="dmMsg" class="muted" role="status"></span></p>
+    <p class="muted mt0"><b>Exemple à copier</b> <small>(adresse du serveur : celle du champ « Adresse du serveur » de l'onglet Widget, sinon celle de cette page)</small></p>
+    <div data-prov="ha" hidden>
+      <textarea id="dmHaYaml" aria-label="Configuration Home Assistant (YAML)" rows="22" readonly spellcheck="false" class="mono"></textarea>
+      <p><button type="button" id="dmHaCopy">Copier</button></p>
+    </div>
+    <div data-prov="jeedom">
+      <textarea id="dmJeeTxt" aria-label="Adresses à utiliser dans Jeedom" rows="11" readonly spellcheck="false" class="mono"></textarea>
+      <p><button type="button" id="dmJeeCopy">Copier</button></p>
+    </div>
+    <p class="muted"><small>Le mode « ?wait=1 » attend la fin de la sauvegarde et renvoie le résultat. La date de la dernière sauvegarde compte les copies quotidiennes, manuelles, demandées par la domotique et celles envoyées sur Samba.</small></p>
+  </fieldset>
 </section>
 <section data-panel="bin" hidden><div id="binBox"></div></section>
 <section data-panel="dash" hidden><div id="dashCfgBox"></div></section>
@@ -523,6 +547,7 @@
 <script src="cfgfold.js"></script>
 <script src="ai.js"></script>
 <script src="config.js"></script>
+<script src="domoapi.js"></script>
 <script src="config-tips.js"></script>
 <script src="don.js"></script>
 <script src="panes.js"></script>
