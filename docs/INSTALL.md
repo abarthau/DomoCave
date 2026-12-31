@@ -65,6 +65,10 @@ By default data is stored in the `data/` subfolder (created on first launch). An
 
 Browsers only allow the camera over HTTPS (or on localhost). On a phone, use "Analyse a photo" or put DomoCave behind an HTTPS proxy (see `docs/LISEZMOI.txt`, in French, or the wiki page "HTTPS and camera").
 
+## Verifying the download
+
+Each GitHub release contains a `SHA256SUMS.txt` file (checksum of every file). To check yours: on Windows, `Get-FileHash .\DomoCave-Setup-X.Y.Z.exe -Algorithm SHA256` (PowerShell); on Linux or macOS, `sha256sum -c SHA256SUMS.txt`. If the hash differs, do not run the file and download it again.
+
 ## Updating
 
 - Windows: run the new installer over the old one (data is kept).

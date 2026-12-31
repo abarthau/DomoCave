@@ -2412,5 +2412,14 @@ I18N.register('en','English',{
 "Renseignez d'abord l'adresse et la clé (ou le jeton) de votre domotique ci-dessus, puis enregistrez.": "First enter the address and key (or token) of your home automation above, then save.",
 "Inclure la valeur estimée de la cave dans les statistiques (sinon aucun prix n'est transmis)": "Include the estimated cellar value in the statistics (otherwise no price is sent)",
 "Permet à Jeedom ou Home Assistant de déclencher une sauvegarde, de lire la date de la dernière, d'être prévenu quand elle est terminée, de savoir si une mise à jour de DomoCave est disponible et de lire des statistiques sur la cave. L'accès se fait avec un jeton dédié : sans jeton, rien n'est accessible.": "Lets Jeedom or Home Assistant start a backup, read the date of the last one, be told when it is finished, know whether a DomoCave update is available and read statistics about the cellar. Access uses a dedicated token: without a token, nothing is reachable.",
-"Il donne le droit de lancer une sauvegarde et de lire l'état et les statistiques, rien d'autre. À garder pour votre domotique (ne le publiez pas).": "It only allows starting a backup and reading the status and statistics, nothing else. Keep it for your home automation (do not publish it)."
+"Il donne le droit de lancer une sauvegarde et de lire l'état et les statistiques, rien d'autre. À garder pour votre domotique (ne le publiez pas).": "It only allows starting a backup and reading the status and statistics, nothing else. Keep it for your home automation (do not publish it).",
+"Collez-la dans": "Paste it into",
+"ou": "or",
+"Rechercher la fiche complète": "Search the full sheet",
+"Chercher avec l'IA": "Search with AI",
+"Recherche directe (sans IA)": "Direct search (no AI)",
+"Réponse de l'IA (le bloc JSON)…": "AI answer (the JSON block)…",
+"Analyser la réponse": "Analyse the answer",
+"Collez ici la réponse de l'assistant (JSON)": "Paste the assistant's answer here (JSON)",
+"Pas de clé IA : copiez la question, collez-la dans l'assistant, puis recollez sa réponse ici.": "No AI key: copy the question, paste it into the assistant, then paste its answer back here."
 });

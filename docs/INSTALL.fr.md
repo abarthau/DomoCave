@@ -65,6 +65,10 @@ Par défaut, les données sont dans le sous-dossier `data/` (créé au premier l
 
 Les navigateurs n'autorisent la caméra qu'en HTTPS (ou sur localhost). Sur téléphone, utilisez « Analyser une photo » ou placez DomoCave derrière un proxy HTTPS (voir `docs/LISEZMOI.txt`).
 
+## Vérifier le téléchargement
+
+Chaque version GitHub contient un fichier `SHA256SUMS.txt` (somme de contrôle de chaque fichier). Pour vérifier le vôtre : sous Windows, `Get-FileHash .\DomoCave-Setup-X.Y.Z.exe -Algorithm SHA256` (PowerShell) ; sous Linux ou macOS, `sha256sum -c SHA256SUMS.txt`. Si l'empreinte diffère, ne lancez pas le fichier et retéléchargez-le.
+
 ## Mettre à jour
 
 - Windows : relancez le nouvel installateur par-dessus l'ancien (les données sont conservées).

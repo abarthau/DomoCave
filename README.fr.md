@@ -24,7 +24,7 @@ Né du mélange de mes passions, le vin, la domotique et les bons repas en famil
 ## Ce qu'il fait
 
 - **Connaître sa cave** : dessinez vos casiers, placez les bouteilles, suivez le remplissage, la valeur, les couleurs, millésimes, cépages et la maturité.
-- **Ajouter vite** : scan du code-barres (caméra ou téléphone), lecture de l'étiquette, saisie assistée (suggestions issues de votre cave et d'un catalogue d'appellations). Une recherche IA facultative (Gemini, Claude ou Mistral, avec *votre* clé) ou la base de vins Grapeminds facultative (clé gratuite) peut compléter une fiche.
+- **Ajouter vite** : scan du code-barres (caméra ou téléphone), lecture de l'étiquette, saisie assistée (suggestions issues de votre cave et d'un catalogue d'appellations). Une recherche IA facultative (Gemini, Claude ou Mistral, avec *votre* clé) ou la base de vins Grapeminds facultative (clé gratuite) peut compléter une fiche, et **gratuitement sans clé** en collant la question dans Gemini ou Copilot (voir le [chapitre du wiki](https://github.com/abarthau/domocave/wiki/IA-et-Grapeminds)).
 - **Savoir quand boire** : périodes de garde, courbe de maturité, température de service, **temps d'aération / carafage**, liste « à boire maintenant ».
 - **Accords mets-vins** : choisissez un plat, DomoCave classe les bouteilles de votre cave et explique pourquoi. Fonctionne hors ligne, sans IA. Une liste de course signale les appellations qui vous manquent.
 - **Carte des vins pour les invités** : un QR code ouvre la carte sur leur téléphone (lecture seule, sans prix) ; ils demandent « quel vin pour ce plat ? », comparent deux vins et en choisissent un. Une carte A4 imprimable est incluse.

@@ -6,6 +6,9 @@ Les changements notables de DomoCave sont listés ici (traduction française de 
 
 ## [Unreleased]
 
+### 📚 Documentation
+- Nouveau chapitre du wiki **IA et Grapeminds** (français et anglais) : quelle méthode choisir, comment renseigner une fiche gratuitement avec Gemini ou Copilot (GIF pas à pas), clés personnelles, mise à jour en masse, bonnes affaires, lecture d'étiquette, Grapeminds, ce qui est envoyé et à qui, dépannage. Ajout d'une section « Où ranger la bouteille ? » à Premiers pas et d'une section « Vérifier le téléchargement » (sommes SHA-256) aux pages d'installation. Textes anglais manquants du bloc IA de la fiche ajoutés.
+
 ### 🏠 Domotique
 - **Sauvegarde et mises à jour depuis Jeedom ou Home Assistant** (Configuration > Domotique) : un jeton dédié (conservé sur le serveur, jamais dans les sauvegardes ni le journal) ouvre deux adresses. `POST /api/domo/backup` lance une sauvegarde (copie sur le disque du serveur, plus Samba si configuré ; `?wait=1` attend la fin et renvoie le résultat). `GET /api/domo/status` renvoie la date de la dernière sauvegarde (`backup.last`), si une sauvegarde est en cours, et `update.available` (une version plus récente existe sur GitHub).
 - **Notification à la fin d'une sauvegarde** (quotidienne, Samba ou demandée) : événement `domocave_backup` et entités `sensor.domocave_last_backup` et `binary_sensor.domocave_update` pour Home Assistant ; commandes virtuelles « info » facultatives (date, OK/ERREUR, indicateur de mise à jour) pour Jeedom. Un bouton de test est fourni. Le YAML et les adresses prêts à copier sont donnés dans les réglages.

@@ -6,6 +6,9 @@ All notable changes to DomoCave are listed here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### 📚 Documentation
+- New wiki chapter **AI and Grapeminds** (French and English): which method to choose, how to fill in a sheet for free with Gemini or Copilot (step-by-step GIF), your own keys, bulk update, bargains, label reading, Grapeminds, what is sent and to whom, troubleshooting. Added a "Where to store the bottle?" section to Getting started and a "Verifying the download" section (SHA-256 checksums) to the installation pages. Missing English texts of the sheet's AI block were added.
+
 ### 🏠 Home automation
 - **Backup and updates from Jeedom or Home Assistant** (Configuration > Home automation): a dedicated token (stored on the server, never in backups or the log) opens two addresses. `POST /api/domo/backup` starts a backup (copy on the server disk, plus Samba if configured; `?wait=1` waits for the end and returns the result). `GET /api/domo/status` returns the date of the last backup (`backup.last`), whether one is running, and `update.available` (a newer release exists on GitHub).
 - **Notification when a backup ends** (daily, Samba or requested): an event `domocave_backup` plus the entities `sensor.domocave_last_backup` and `binary_sensor.domocave_update` for Home Assistant; optional virtual "info" commands (date, OK/ERROR, update flag) for Jeedom. A test button is provided. Ready-to-copy YAML and addresses are given in the settings.
